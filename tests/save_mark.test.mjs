@@ -8,7 +8,7 @@ import { atGrayboxes, put } from "./proofs.mjs";
 
 const handed = (t, body = "1") => {
   const ctx = atGrayboxes(t);
-  hand.run({ files: [put(ctx, "a.gif", body)], by: "Builder A" }, ctx);
+  hand.run({ files: [put(ctx, "a.gif", body), put(ctx, "out.txt", "All green: 1, 1 check, 0 s")], by: "Builder A" }, ctx);
   return ctx;
 };
 const GOOD = { weight: 8, hits: 7.5 };

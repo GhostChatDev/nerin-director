@@ -102,6 +102,7 @@ function connect(want) {
       }
       say(`\n${title}: ${file}`);
       for (const name of got.alone) say(`  ${name}: left alone, there is an entry of this name that I did not make.`);
+      for (const name of got.taken) say(`  ${name}: you have this one already. It will work on this game now; "off" brings yours back.`);
       if (got.alone.length && !want.off) red++;
       if (got.text === null) { say("  Nothing to change."); continue; }
       say(`  ${want.off ? "Take out" : "Put in"}: ${got.done.join(", ")}. Everything else in the file stays.`);

@@ -41,8 +41,10 @@ export default {
     const plan = readPlan(game, rooms);
     const found = problems(plan);
     // A FAIL keeps the last PASS: its hash no longer matches, and the number of rooms stays known.
-    if (!found.length) ctx.change((state) => { state.plan = { passedAt: ctx.now(), hash: planHash(ctx), rooms: plan.rooms.length }; });
+    if (!found.length) ctx.change((state) => { // the same plan keeps its time, so a yes said to it still counts
+      const hash = planHash(ctx);
+      state.plan = { passedAt: state.plan?.hash === hash ? state.plan.passedAt : ctx.now(), hash, rooms: plan.rooms.length }; });
     if (found.length) return ["FAIL", ...found.map((p) => `- ${p}`)].join("\n");
-    return "PASS\nThe plan has what code can check. Code cannot tell if it is fun, or know every name that is taken. Show the plan to the person, then call next_step.";
+    return "PASS\nThe plan has what code can check. Code cannot tell if it is fun, or know every name that is taken. Show the table of rooms to the person and ask. Keep their own answer with person_says (about: plan), then call next_step.";
   },
 };

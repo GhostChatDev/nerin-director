@@ -13,8 +13,10 @@ const logs = (n) => n.files.map((f) => f.sha256).sort().join();
 // An older record holds `before`, a newer one of other proof holds `after`.
 function proven(state, step, measure, before, after) {
   const isMark = Object.hasOwn(MARKS, measure);
-  const list = isMark ? state.marks.filter((m) => m.step === step).map((m) => ({ value: m.marks[measure], of: m.proof })) : state.numbers.map((n) => ({ value: n[measure], of: logs(n) }));
-  return list.some((old, i) => old.value === before && list.slice(i + 1).some((now) => now.value === after && now.of !== old.of));
+  const list = isMark ? state.marks.filter((m) => m.step === step).map((m) => ({ value: m.marks[measure], of: m.proof })) : state.numbers.map((n) => ({ value: n[measure], of: logs(n), game: n.commit }));
+  // players' numbers show a lesson only when the game itself changed between the two
+  const changed = (old, now) => isMark || (!!old.game && !!now.game && old.game !== now.game);
+  return list.some((old, i) => old.value === before && list.slice(i + 1).some((now) => now.value === after && now.of !== old.of && changed(old, now)));
 }
 
 export default {
@@ -38,9 +40,11 @@ export default {
     return ctx.change((state) => {
       const known = [state.step, ...state.done.map((d) => d.id), ...state.marks.map((m) => m.step), ...stepList(state).map((r) => r.id)];
       if (!known.includes(step)) throw new Error(`There is no step ${JSON.stringify(step)} in this game.`);
+      const built = state.step === step || state.done.some((d) => d.id === step) || state.marks.some((m) => m.step === step);
+      if (!built) throw new Error(`The step ${step} is not built yet, so there is nothing to learn from it.`);
       if (state.lessons.some((l) => l.step === step && l.measure === measure && l.lesson === text)) return "That lesson is already kept.";
       if (!proven(state, step, measure, before, after)) {
-        throw new Error(`I did not keep it: the records do not show ${measure} ${before} first and ${after} later for new work. A lesson needs two marks (judge, save_mark) or two sets of player numbers (player_numbers).`);
+        throw new Error(`I did not keep it: the records do not show ${measure} ${before} first and ${after} later for new work. A lesson needs two marks (judge, save_mark) or two sets of player numbers (player_numbers) with the game changed between them (a git commit).`);
       }
       const at = ctx.now();
       const file = ctx.path(FILE);

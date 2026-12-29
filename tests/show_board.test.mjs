@@ -34,12 +34,12 @@ test("shows idea, steps, newest pictures, marks and what waits, with nothing fro
 test("asks for a yes only when there is something to say yes to", (t) => {
   const ctx = atGrayboxes(t);
   ctx.change((s) => { s.step = "hero"; s.done.push({ id: "grayboxes", at: ctx.now() }); s.opened.hero = ctx.now(); });
-  assert.doesNotMatch(board.run({}, ctx), /yes or no/);
+  assert.doesNotMatch(board.run({}, ctx), /A, B, C/);
   hand.run({ files: [put(ctx, "h.png")], by: "b" }, ctx);
   save.run({ judge: "J", marks: { hero: 9, own: 8 } }, ctx);
-  assert.match(board.run({}, ctx), /yes or no/);
+  assert.match(board.run({}, ctx), /A, B, C or none/);
   say.run({ words: "yes, the second", kind: "yes" }, ctx);
-  assert.doesNotMatch(board.run({}, ctx), /yes or no/);
+  assert.doesNotMatch(board.run({}, ctx), /A, B, C/);
 });
 
 test("an open complaint is the step now, in the list too", (t) => {

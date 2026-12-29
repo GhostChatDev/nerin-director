@@ -35,7 +35,7 @@ export default {
       if (kind === "complaint") out.push("This comes before anything new. Call next_step now.");
       if (kind === "yes") {
         out.push("Never write a yes the person did not say.");
-        if (!latestProof(state, about)) out.push("There is nothing handed in for this step yet, so this yes passes nothing. Show the proof first, then ask.");
+        if (about !== "plan" && !latestProof(state, about)) out.push("There is nothing handed in for this step yet, so this yes passes nothing. Show the proof first, then ask.");
       }
       if (kind === "no") out.push("Ask what should be different, and keep that too.");
       return out.join("\n");

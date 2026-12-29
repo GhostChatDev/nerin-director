@@ -180,11 +180,10 @@ test("a failed download is said plainly and shows no key", { skip: process.platf
 
 // ---- the four real studios: every entry that was written really starts and lists its tools ----
 const at = (...places) => places.find((p) => p && fs.existsSync(p));
-const SCRATCH = "/tmp/claude-0/s/622488799123/scratchpad";
 const REAL = {
-  skills: at(process.env.NERIN_SKILLS, path.join(SCRATCH, "skills2"), path.join(HERE, "../ghost-game-skills")),
-  comet: at(process.env.NERIN_COMET, path.join(SCRATCH, "ck-studio"), path.join(HERE, "../comet-kit")),
-  remi: at(process.env.NERIN_REMI, "/home/user/remi-2d-and-3d-studio", path.join(HERE, "../remi-2d-and-3d-studio")),
+  skills: at(process.env.NERIN_SKILLS, path.join(HERE, "../ghost-game-skills")),
+  comet: at(process.env.NERIN_COMET, path.join(HERE, "../comet-kit")),
+  remi: at(process.env.NERIN_REMI, path.join(HERE, "../remi-2d-and-3d-studio")),
 };
 
 // A small MCP client: start exactly what the entry says, shake hands, ask for the tools.

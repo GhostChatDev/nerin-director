@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import check from "../tools/check_plan.mjs";
 import next from "../tools/next_step.mjs";
+import say from "../tools/person_says.mjs";
 import start from "../tools/start_game.mjs";
 import { ctxFor, IDEA, PLAN, tmpGame } from "./helpers.mjs";
 
@@ -14,11 +15,16 @@ export function put(ctx, rel, body = "x") {
   fs.writeFileSync(file, head ? Buffer.concat([Buffer.from(head, "hex"), Buffer.from(body)]) : body);
   return rel;
 }
-// A game with a passed plan, at the step "grayboxes".
+export const said = (ctx, words, kind) => say.run({ words, kind }, ctx);
+// A game with a passed plan the person said yes to, at the step "grayboxes".
 export function atGrayboxes(t) {
   const ctx = ctxFor(tmpGame(t));
   start.run({ ...IDEA, ...PLAN }, ctx);
+  next.run({}, ctx);
   check.run({}, ctx);
   next.run({}, ctx);
+  said(ctx, "yes, build that", "yes");
+  next.run({}, ctx);
+  ctx.change((s) => { s.says = []; }); // the yes did its work; the tests count their own words
   return ctx;
 }

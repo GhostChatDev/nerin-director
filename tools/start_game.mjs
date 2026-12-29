@@ -1,5 +1,5 @@
 import { sha256 } from "../lib/records.mjs";
-import { gameMd, line, missing, planPart, QUESTIONS, roomsMd } from "../lib/plan.mjs";
+import { FIELDS, gameMd, line, missing, planPart, QUESTIONS, roomsMd } from "../lib/plan.mjs";
 
 const str = { type: "string" };
 const strs = { type: "array", items: str };
@@ -13,6 +13,7 @@ export default {
       title: str, hero: str, tool: str, world: str, feeling: { ...str, description: "one short line" }, style: str, kind: str,
       dimension: { ...str, description: "2d or 3d" },
       jobs: { ...strs, description: "what the tool does, 3 or more" }, foes: strs, boss: str, ending: str,
+      suggested: { ...strs, description: "fields YOU made up or chose for them (hero, world, boss, foes, rooms ...)" },
       rooms: { type: "array", description: "all rooms, boss room last", items: { type: "object", properties: { what: str, trick: str, foes: str, minutes: { type: "number" } } } },
     },
   },
@@ -27,18 +28,25 @@ export default {
         else bad.push(q.key);
       }
       if (args.title !== undefined) state.idea.title = line(args.title, 80);
-      Object.assign(state.idea, planPart(args));
+      const plan = planPart(args);
+      Object.assign(state.idea, plan);
+      // A field sent again without being named as a suggestion is now the person's own.
+      const mine = Array.isArray(args.suggested) ? args.suggested.filter((k) => FIELDS.some(([f]) => f === k)) : [];
+      const sent = FIELDS.map(([k]) => k).filter((k) => args[k] !== undefined);
+      state.idea.suggested = [...(state.idea.suggested || []).filter((k) => !sent.includes(k)), ...mine];
       return state.idea;
     });
     const gaps = missing(idea);
     if (gaps.length) {
       return [
         `Ask the person these, then call start_game with the answers. ${gaps.length > 3 ? "More will follow." : "These are the last."}`,
+        "Offer choices that fit what they already said; these are only examples. If they say 'you choose', choose, and name those fields in suggested.",
         ...gaps.slice(0, 3).map((q, n) => `${n + 1}. ${q.ask}${bad.includes(q.key) ? " (pick one of the choices)" : ""} Choices: ${q.choices}.`),
       ].join("\n");
     }
     // A file is filled again only while it is exactly what the Director wrote.
-    const said = ctx.change((state) => Object.entries({ "director/GAME.md": gameMd(idea), "director/ROOMS.md": roomsMd(idea) }).map(([rel, text]) => {
+    // One record for each file, so that a stop half way does not turn our own file into "a person's text".
+    const said = Object.entries({ "director/GAME.md": gameMd(idea), "director/ROOMS.md": roomsMd(idea) }).map(([rel, text]) => ctx.change((state) => {
       const there = ctx.readText(rel);
       if (there === text) return `${rel} is up to date.`;
       if (there === null) ctx.writeNew(rel, text);

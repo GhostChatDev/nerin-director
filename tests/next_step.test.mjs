@@ -14,6 +14,7 @@ const planned = (t) => {
   const ctx = ctxFor(tmpGame(t));
   start.run({ ...IDEA, ...PLAN }, ctx);
   check.run({}, ctx);
+  ctx.change((s) => s.says.push({ id: 0, at: ctx.now(), words: "yes, this plan", kind: "yes", about: "plan", closed: null }));
   return ctx;
 };
 const step = (ctx) => next.run({}, ctx);
@@ -42,6 +43,8 @@ test("one step at a time: idea, then plan, then gray boxes", (t) => {
   start.run(PLAN, ctx);
   assert.equal(id(ctx), "plan", "not passed yet");
   check.run({}, ctx);
+  assert.equal(id(ctx), "plan", "the person has not said yes");
+  say(ctx, "yes, build it", "yes", "plan");
   assert.equal(id(ctx), "grayboxes");
 });
 
@@ -61,7 +64,7 @@ test("no next step while proof, mark or yes is missing", (t) => {
   const ctx = planned(t);
   assert.equal(id(ctx), "grayboxes");
   assert.equal(id(ctx), "grayboxes");
-  handIn(ctx, ["film"]);
+  handIn(ctx, ["film", "test"]);
   assert.match(step(ctx), /Still missing: a mark/);
   mark(ctx, { weight: 8, hits: 7 });
   assert.equal(id(ctx), "hero");
@@ -75,19 +78,19 @@ test("no next step while proof, mark or yes is missing", (t) => {
 test("proof of the wrong type, a changed file and a failed test do not count", (t) => {
   const ctx = planned(t);
   step(ctx);
-  handIn(ctx, ["picture"]);
+  handIn(ctx, ["picture", "test"]);
   assert.match(step(ctx), /Still missing: proof \(film\)/);
-  const [film] = handIn(ctx, ["film"]);
+  const [film] = handIn(ctx, ["film", "test"]);
   fs.writeFileSync(path.join(ctx.game, film.path), "changed");
   assert.match(step(ctx), /no longer counts.*changed/);
-  handIn(ctx, ["film"]);
+  handIn(ctx, ["film", "test"]);
   ctx.change((s) => { s.proof.at(-1).failed = true; });
   assert.match(step(ctx), /no longer counts.*fail/i);
 });
 
 test("a yes older than the newest proof does not count", async (t) => {
   const ctx = planned(t);
-  step(ctx); handIn(ctx, ["film"]); mark(ctx, ALL); step(ctx);
+  step(ctx); handIn(ctx, ["film", "test"]); mark(ctx, ALL); step(ctx);
   say(ctx, "yes to anything", "yes");
   await new Promise((r) => setTimeout(r, 5));
   handIn(ctx, ["picture"]); mark(ctx, ALL);
@@ -96,20 +99,20 @@ test("a yes older than the newest proof does not count", async (t) => {
 
 test("the weakest mark counts; under 7 the step is mending it", (t) => {
   const ctx = planned(t);
-  step(ctx); handIn(ctx, ["film"]); mark(ctx, { weight: 10, hits: 6 });
+  step(ctx); handIn(ctx, ["film", "test"]); mark(ctx, { weight: 10, hits: 6 });
   const out = step(ctx);
   assert.match(out, /Mend the weakest: hits are felt \(6 of 10\)/);
   assert.match(out, /\[id grayboxes\]/);
-  handIn(ctx, ["film"]);
+  handIn(ctx, ["film", "test"]);
   assert.match(step(ctx), /Still missing: a mark/);
 });
 
 test("twice less than 0.3 better: try two other ideas side by side", (t) => {
   const ctx = planned(t);
   step(ctx);
-  for (const hits of [5, 5.2]) { handIn(ctx, ["film"]); mark(ctx, { weight: 9, hits }); }
+  for (const hits of [5, 5.2]) { handIn(ctx, ["film", "test"]); mark(ctx, { weight: 9, hits }); }
   assert.doesNotMatch(step(ctx), /two other ideas/);
-  handIn(ctx, ["film"]); mark(ctx, { weight: 9, hits: 5.3 });
+  handIn(ctx, ["film", "test"]); mark(ctx, { weight: 9, hits: 5.3 });
   assert.match(step(ctx), /two other ideas side by side/);
 });
 
@@ -118,12 +121,12 @@ test("a complaint comes before anything new", async (t) => {
   step(ctx);
   say(ctx, "the jump feels stuck", "complaint");
   const out = step(ctx);
-  assert.match(out, /\[id fix-1\]/);
+  assert.match(out, /\[id fix-2\]/);
   assert.match(out, /"the jump feels stuck"/);
   await new Promise((r) => setTimeout(r, 5));
-  handIn(ctx, ["film"]);
+  handIn(ctx, ["film", "test"]);
   assert.equal(id(ctx), "grayboxes");
-  assert.ok(ctx.read().says[0].closed);
+  assert.ok(ctx.read().says.at(-1).closed);
 });
 
 test("rooms two by two, then boss to players, then finished", (t) => {
@@ -152,7 +155,7 @@ test("a new commit makes handed-in proof invalid", (t) => {
   const git = (...a) => execFileSync("git", ["-C", ctx.game, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { stdio: "pipe" });
   git("init", "-q");
   git("commit", "-q", "--allow-empty", "-m", "one");
-  step(ctx); handIn(ctx, ["film"]); mark(ctx, ALL);
+  step(ctx); handIn(ctx, ["film", "test"]); mark(ctx, ALL);
   git("commit", "-q", "--allow-empty", "-m", "two");
   assert.match(step(ctx), /no longer counts, the game has a new commit/);
 });

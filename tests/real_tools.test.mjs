@@ -8,10 +8,9 @@ import { everyRow, DIRECTOR_TOOLS } from "../lib/steps.mjs";
 import { serve, tmpGame } from "./helpers.mjs";
 
 const at = (env, ...places) => [process.env[env], ...places].find((p) => p && fs.existsSync(p));
-const SCRATCH = "/tmp/claude-0/s/622488799123/scratchpad";
-const SKILLS = at("NERIN_SKILLS", path.join(SCRATCH, "skills2"), path.resolve("../ghost-game-skills"));
-const COMET = at("NERIN_COMET", path.join(SCRATCH, "ck-studio"), path.resolve("../comet-kit"));
-const REMI = at("NERIN_REMI", "/home/user/remi-2d-and-3d-studio", path.resolve("../remi-2d-and-3d-studio"));
+const SKILLS = at("NERIN_SKILLS", path.resolve("../ghost-game-skills"));
+const COMET = at("NERIN_COMET", path.resolve("../comet-kit"));
+const REMI = at("NERIN_REMI", path.resolve("../remi-2d-and-3d-studio"));
 const used = (studio) => [...new Set(everyRow().flatMap((r) => r.use?.[studio] || []))];
 const list = async (ask) => { await ask("initialize", { protocolVersion: "2025-03-26" }); return (await ask("tools/list")).result.tools; };
 

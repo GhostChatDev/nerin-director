@@ -50,7 +50,7 @@ test("committing the Director's own records keeps the proof; a commit of the gam
   put(ctx, "game.gd", "one");
   git("add", "game.gd");
   git("commit", "-qm", "game");
-  handed(ctx, put(ctx, "a.gif"));
+  handed(ctx, put(ctx, "a.gif"), put(ctx, "out.txt", "All green: 1, 1 check, 0 s"));
   save.run({ judge: "other", marks: { weight: 8, hits: 8 } }, ctx);
   git("add", "director");
   git("commit", "-qm", "records");

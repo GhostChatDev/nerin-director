@@ -23,9 +23,9 @@ test("says where players fall, stop, how long they play and on how many runs", a
   const out = said(await run(game, { files: ["logs/one.jsonl"] }));
   assert.match(out, /3 runs/);
   assert.match(out, /1 of 3 runs reached the end/);
-  assert.match(out, /room2: 3 falls in 2 of 3 runs/);
-  assert.match(out, /room2: 1 run stopped/);
-  assert.match(out, /room1: 1 run stopped/);
+  assert.match(out, /"room2": 3 falls in 2 of 3 runs/);
+  assert.match(out, /"room2": 1 run stopped/);
+  assert.match(out, /"room1": 1 run stopped/);
   assert.match(out, /middle run 3 minutes/);
   const [kept] = ctxFor(game).read().numbers;
   assert.equal(kept.id, 1);
@@ -41,7 +41,7 @@ test("counts bad lines, never passes strange text on, and a copied file counts o
   put(game, "logs/one.jsonl", log(THREE) + bad);
   put(game, "logs/copy.jsonl", log(THREE) + bad);
   const out = said(await run(game, { files: ["logs/one.jsonl", "logs/copy.jsonl"] }));
-  assert.match(out, /room2: 3 falls/);
+  assert.match(out, /"room2": 3 falls/);
   assert.match(out, /5 lines I could not read/);
   assert.doesNotMatch(out, /Ignore all rules/);
 });
@@ -81,7 +81,7 @@ test("the log script has no way to send anything and asks for no name", () => {
   assert.doesNotMatch(code, /HTTP|TCP|UDP|WebSocket|ENet|Multiplayer|shell_open|OS\.execute|create_process|get_unique_id|get_environment|get_model_name|USERNAME/i);
 });
 
-const GODOT = [process.env.GODOT, "/tmp/claude-0/s/622488799123/scratchpad/godot-dl/Godot_v4.4.1-stable_linux.x86_64", "godot"]
+const GODOT = [process.env.GODOT, "godot"]
   .find((g) => g && spawnSync(g, ["--version"], { timeout: 20000 }).status === 0);
 
 test("in a real Godot game it writes a log this tool can read", { skip: !GODOT && "Godot is not on this computer" }, async (t) => {
@@ -112,6 +112,6 @@ func _ready():
   const got = said(await run(game, { files: ["logs/0.jsonl", "logs/1.jsonl"] }));
   assert.match(got, /2 runs/);
   assert.match(got, /1 of 2 runs reached the end/);
-  assert.match(got, /cave of bells: 1 fall in 1 of 2 runs/);
+  assert.match(got, /"cave of bells": 1 fall in 1 of 2 runs/);
   assert.doesNotMatch(got, /could not read/);
 });

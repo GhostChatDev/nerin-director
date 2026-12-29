@@ -9,6 +9,7 @@ Node 22 standard library only. No AI call, no network. Writes only inside the `-
 | `server.mjs` | stdio MCP server; loads every `tools/*.mjs` by itself |
 | `lib/ctx.mjs` `lib/paths.mjs` `lib/state.mjs` | what a tool gets, safe paths, state.json |
 | `lib/records.mjs` | marks, proof, yes, complaints |
+| `lib/lock.mjs` `lib/project.mjs` | one writer at a time; where the Godot project is (`godot/` in the game) |
 | `lib/steps.mjs` `steps.json` | the steps as data |
 | `lib/plan.mjs` | the questions, GAME.md and ROOMS.md |
 | `lib/board.mjs` `lib/board_page.mjs` `lib/own.mjs` | the owner's page; files replaced only while unedited |
@@ -17,7 +18,9 @@ Node 22 standard library only. No AI call, no network. Writes only inside the `-
 | `connect.mjs` `lib/connect_apps.mjs` `lib/connect_get.mjs` | puts the four studios into an app's settings |
 
 Each tool has its own test file, `tests/<tool>.test.mjs`. `tests/end_to_end.test.mjs` plays a whole game through
-the server, and `tests/joins.test.mjs` holds the faults found between the parts.
+the server, `tests/joins.test.mjs` holds the faults found between the parts, `tests/mend.test.mjs` and
+`tests/guards.test.mjs` those found by attacking it. `tests/real_godot.test.mjs` runs the real Remi Studio with the
+entries connect writes (set `NERIN_GODOT` to Godot 4.7).
 
 ## A tool
 
@@ -36,7 +39,7 @@ Check every argument yourself: the server only makes sure `args` is an object.
 | | |
 |---|---|
 | `ctx.game` | real path of the game folder |
-| `ctx.path(rel)` | safe absolute path; throws on "..", odd letters, links that lead out. Use it for EVERY file |
+| `ctx.path(rel)` | safe absolute path; throws on "..", signs and control letters, links that lead out. Use it for EVERY file |
 | `ctx.readText(rel, max)` | the text, or null |
 | `ctx.writeNew(rel, text)` | writes a new file; false if one is there (never replaced) |
 | `ctx.writeOwn(rel, text)` | replaces a file the Director makes itself, only in `director/` |
@@ -62,31 +65,33 @@ Binary files: `fs.readFileSync(ctx.path(rel))`.
   "says":    [ { id, at, words, kind, about, closed } ],
   "numbers": [], "lessons": [] }
 ```
-One server does one call at a time. Two apps working on the same game at the same moment can lose a change.
+One server does one call at a time, and `ctx.change` takes `director/state.lock`, so two apps lose nothing.
+An entry of the wrong shape counts as a damaged file. `idea.suggested` lists the fields the AI only suggested.
+A mark also holds `commit` and `sameGame` (better than a low mark with the same commit: only the film changed).
 
 ## The contract of each tool
 
 **hand_in** `{ files: [rel], by }`
 - Refuse when `state.step` is null (say: call next_step).
 - Each file: `ctx.path`, a real file, not empty, modified after `state.opened[state.step]` (allow 2 seconds).
-  `type = fileType(rel)` (records.mjs); refuse null. `sha256 = sha256(bytes)`.
-- A test file with a line that starts with `not ok`, `FAIL` or `RED`, `# fail` above 0, or zero tests or checks: set
-  `failed: true`.
+  `type = fileType(rel)` (records.mjs; `film.png`, the frame sheet of Remi Studio, is a film); refuse null. `sha256 = sha256(bytes)`.
+- A test file passes only with a line `All green: n, m checks` (n, m above 0) or `RESULT: PASS`, and no line that
+  starts with `not ok`, `FAIL` or `RED`; else `failed: true`. Colour codes and UTF-16 are read.
 - After a low mark, a file made before that mark is refused.
 - Push `{ step: state.step, at, by, commit: ctx.commit(), failed, files }`. All files of one step go in ONE call,
   because only the newest entry of a step counts. `by` is the name of whoever built it.
 
 **judge** `{}`
 - Takes the open step, `latestProof`, and refuses when there is none or `proofProblem` is not null.
-- Gives a brief for a judge who did not build it: the proof paths (pictures and films only), the feeling
-  (`state.idea.feeling`), and the questions for the step's `marks` (`stepList(state)` row; names and words in `MARKS`;
+- Gives a brief for a judge who did not build it: copies with plain names in `director/judge-view/`, the feeling
+  (as GAME.md says it now, quoted, at most 80 letters), and the questions for the step's `marks` (`stepList(state)` row; names and words in `MARKS`;
   a `fix-` step has none). Never the builder's words, names, notes or the person's words.
 
 **save_mark** `{ judge, marks: { hero: 8, ... }, note }`
-- Refuse an empty judge name, and a name equal to the proof's `by` (ignore case and spaces). Say that code cannot
+- Refuse an empty judge name, and a name equal to or holding the proof's `by` (ignore case and spaces). Say that code cannot
   know who really judged. Marks are numbers 0 to 10, names from `MARKS`.
 - Push `{ step: state.step, at, judge, proof: proofKey(latestProof(...)), marks, note }`. A mark counts only for
-  that exact proof. A proof with no file that was not judged before is refused. next_step does the rest: the weakest counts, under 7 it says to mend, twice less than 0.3
+  that exact proof. A proof with no new picture or film is refused. next_step does the rest: the weakest counts, under 7 it says to mend, twice less than 0.3
   better it says to try two other ideas.
 
 **person_says** `{ words, kind: "yes" | "no" | "complaint" | "note", about }`
@@ -103,7 +108,7 @@ One server does one call at a time. Two apps working on the same game at the sam
 - The GDScript is copied into the game with `ctx.writeNew`; it writes only on the device: no name, no sending.
 
 **learn** `{ step, lesson, measure, before, after }`
-- Keep only with proof: two marks or numbers that are in the state. Add to `state.lessons` and `director/LESSONS.md`.
+- Keep only with proof: two marks, or two sets of numbers read at two commits of the game, for a step that was built. Add to `state.lessons` and `director/LESSONS.md`.
   Proposes only; never changes `steps.json`.
 
 **show_board** `{}`
@@ -111,9 +116,12 @@ One server does one call at a time. Two apps working on the same game at the sam
   (`stepList(state)`, `state.done`, `state.step`), newest pictures, marks, what waits for the person. Escape all text.
   Pictures as `data:` URLs or relative paths after `ctx.path`. Also return a short text.
 
+**plan**: passed by a PASS of check_plan AND the person's yes about `plan`, said after that PASS.
+
 **connect.mjs**: it starts this server with `node <folder>/server.mjs --game <game>`.
-The other servers: skills `mcp/server.mjs --game <game>`, Comet Kit `mcp/server.mjs --out <folder in the game>`,
-Remi `tools/godot/server.mjs` (its own `tools/connect.js` shows how it is entered).
+The other servers: skills `mcp/server.mjs --game <game>/godot` (the game folder if `project.godot` is there), Comet Kit `mcp/server.mjs --out <folder in the game>`,
+Remi `tools/godot/server.mjs` with `REMI_GAMES` = the game and `GODOT_PROJECT` = that same project folder.
+A person's own entry of a studio is changed only if it holds nothing private, and `off` brings it back.
 
 ## Steps
 

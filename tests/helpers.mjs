@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { makeCtx } from "../lib/ctx.mjs";
 
 export const SERVER = fileURLToPath(new URL("../server.mjs", import.meta.url));
+export const ROOT = path.dirname(SERVER);
 
 export function tmpGame(t) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "nerin-")));
@@ -17,7 +18,7 @@ export function tmpGame(t) {
 export const ctxFor = (game) => makeCtx(game);
 
 export const IDEA = {
-  title: "Lamp Road", hero: "a small lamp keeper", tool: "a long hook pole", world: "a drowned town at dusk",
+  title: "Lamp Road", hero: "a small lamp keeper", tool: "a long hook pole", world: "a windy hill town at dusk",
   feeling: "calm, then brave", style: "paper cut-out", kind: "action", dimension: "2d",
 };
 export const PLAN = {
@@ -27,7 +28,7 @@ export const PLAN = {
 };
 
 // One MCP server, asked line by line. Returns a function (method, params) -> answer.
-export function serve(t, script, args = []) {
+export function serve(t, script, args = [], wait = 20000) {
   const child = spawn(process.execPath, [script, ...args], { stdio: ["pipe", "pipe", "ignore"] });
   t.after(() => child.kill());
   const waiting = new Map();
@@ -38,7 +39,7 @@ export function serve(t, script, args = []) {
   let n = 0;
   return (method, params) => new Promise((resolve, reject) => {
     const id = ++n;
-    const timer = setTimeout(() => reject(new Error(`no answer to ${method}`)), 20000);
+    const timer = setTimeout(() => reject(new Error(`no answer to ${method}`)), wait);
     waiting.set(id, (msg) => { clearTimeout(timer); resolve(msg); });
     child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
   });

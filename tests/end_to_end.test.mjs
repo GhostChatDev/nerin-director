@@ -8,11 +8,10 @@ import { IDEA, PLAN, SERVER, serve, tmpGame } from "./helpers.mjs";
 import { put } from "./proofs.mjs";
 
 const at = (env, ...places) => [process.env[env], ...places].find((p) => p && fs.existsSync(p));
-const SCRATCH = "/tmp/claude-0/s/622488799123/scratchpad";
 const OTHERS = {
-  "Ghost Game Skills": [at("NERIN_SKILLS", path.join(SCRATCH, "skills2"), path.resolve("../ghost-game-skills")), "mcp/server.mjs", (dir) => ["--game", dir]],
-  "Comet Kit": [at("NERIN_COMET", path.join(SCRATCH, "ck-studio"), path.resolve("../comet-kit")), "mcp/server.mjs", (dir) => ["--out", dir]],
-  "Remi Studio": [at("NERIN_REMI", "/home/user/remi-2d-and-3d-studio", path.resolve("../remi-2d-and-3d-studio")), "tools/godot/server.mjs", () => []],
+  "Ghost Game Skills": [at("NERIN_SKILLS", path.resolve("../ghost-game-skills")), "mcp/server.mjs", (dir) => ["--game", dir]],
+  "Comet Kit": [at("NERIN_COMET", path.resolve("../comet-kit")), "mcp/server.mjs", (dir) => ["--out", dir]],
+  "Remi Studio": [at("NERIN_REMI", path.resolve("../remi-2d-and-3d-studio")), "tools/godot/server.mjs", () => []],
 };
 const EXT = { picture: "png", film: "gif", test: "txt" };
 const ORDER = ["grayboxes", "hero", "first-room", "look", "rooms-2-3", "rooms-4", "boss", "sound", "robot-test", "phone", "players"];
@@ -74,24 +73,26 @@ test("a tiny game from the first words to the board", async (t) => {
   await next("plan");
   await ok("start_game", PLAN);
   assert.match(await ok("check_plan"), /^PASS/);
+  assert.match(await next("plan"), /Still missing: the person's yes/);
+  await ok("person_says", { words: "yes, build that", kind: "yes" });
 
   // gray boxes: no next step without proof, old proof refused, a low mark, a mend
   await next("grayboxes");
   await next("grayboxes");
   await no("hand_in", { files: [age(make("film"))], by: "builder" }, /older than this step/);
   const spare = make("film");
-  await hand([make("film")]);
+  await hand([make("film"), make("test")]);
   assert.match(await next("grayboxes"), /Still missing: a mark/);
   const brief = await ok("judge");
   assert.match(brief, /calm, then brave/);
-  assert.doesNotMatch(brief, /long hook pole|Lamp Road|drowned town/);
+  assert.doesNotMatch(brief, /long hook pole|Lamp Road|windy hill town/);
   await no("save_mark", { judge: "Builder", marks: { weight: 9, hits: 9 } }, /may not mark/);
   age(spare);
   await judge({ weight: 4, hits: 8 });
   assert.match(await next("grayboxes"), /Mend the weakest: movement has weight \(4 of 10\)/);
   await no("save_mark", { judge: "a third", marks: { weight: 9, hits: 9 } }, /already/);
   await no("hand_in", { files: [spare], by: "builder" }, /older than|before the low mark/);
-  await hand([make("film")]);
+  await hand([make("film"), make("test")]);
   await judge({ weight: 8, hits: 8 });
 
   // the hero: a yes is needed, and a complaint goes first
@@ -101,7 +102,7 @@ test("a tiny game from the first words to the board", async (t) => {
   assert.match(await next("hero"), /Still missing: the person's yes/);
   const words = "the jump feels floaty, i dont like it";
   await ok("person_says", { words, kind: "complaint" });
-  assert.ok((await next("fix-1")).includes(words));
+  assert.ok((await next("fix-2")).includes(words));
   assert.match(await ok("show_board"), /Mending/);
   put({ game }, "main.gd", "extends Node # jump mended");
   git("commit", "-qam", "mend the jump");
@@ -129,7 +130,7 @@ test("a tiny game from the first words to the board", async (t) => {
       put({ game }, "logs/friends.jsonl", log);
       const numbers = await ok("player_numbers", { files: ["logs/friends.jsonl"] });
       assert.match(numbers, /stand on 3 runs/);
-      assert.match(numbers, /room2: 2 falls in 2 of 3 runs/);
+      assert.match(numbers, /"room2": 2 falls in 2 of 3 runs/);
       await hand(["logs/friends.jsonl"]);
     } else await hand(types.map(make));
     const marks = /^Marks: ([a-z, ]+)\./m.exec(text)?.[1].split(", ");

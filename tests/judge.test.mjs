@@ -18,15 +18,15 @@ test("refuses without proof or with proof that no longer counts", (t) => {
 
 test("gives pictures, the feeling and the questions, never the builder's or the person's words", (t) => {
   const ctx = atGrayboxes(t);
-  put(ctx, "proof/a.gif"); put(ctx, "proof/shot.png"); put(ctx, "proof/out.txt", "PASS: secretword");
+  put(ctx, "proof/a.gif"); put(ctx, "proof/shot.png"); put(ctx, "proof/out.txt", "PASS: secretword\nRESULT: PASS");
   hand.run({ files: ["proof/a.gif", "proof/shot.png", "proof/out.txt"], by: "Bilder Bob" }, ctx);
   say.run({ words: "I love it already", kind: "note" }, ctx);
   const out = judge.run({}, ctx);
-  assert.ok(out.includes("proof/a.gif") && out.includes("proof/shot.png"));
+  assert.ok(out.includes("director/judge-view/grayboxes-film-1.gif") && out.includes("director/judge-view/grayboxes-picture-1.png"));
   assert.ok(out.includes(IDEA.feeling));
   assert.ok(out.includes(`weight: ${MARKS.weight}`) && out.includes(`hits: ${MARKS.hits}`));
   assert.ok(!out.includes(`own: ${MARKS.own}`), "only this step's marks");
-  for (const secret of ["Bilder Bob", "secretword", "out.txt", "I love it", "Gray boxes"]) assert.ok(!out.includes(secret), secret);
+  for (const secret of ["Bilder Bob", "secretword", "out.txt", "proof/a.gif", "I love it", "Gray boxes"]) assert.ok(!out.includes(secret), secret);
   assert.match(out, /did not build/);
   assert.match(out, /cannot know who/);
   assert.match(out, /save_mark/);

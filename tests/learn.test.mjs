@@ -7,11 +7,12 @@ import { ctxFor, tmpGame } from "./helpers.mjs";
 
 const run = (game, args) => tool.run(args, ctxFor(game));
 const mark = (step, proof, marks) => ({ step, at: `2027-01-01T00:00:0${proof}Z`, judge: "kim", proof: `p${proof}`, marks, note: "" });
-const numbers = (id, sha, falls_per_run) => ({ id, at: `2027-01-02T00:00:0${id}Z`, step: "players", files: [{ path: "a", sha256: sha }], runs: 3, falls_per_run, finished_percent: 50, minutes: 4 });
+const numbers = (id, sha, falls_per_run) => ({ id, at: `2027-01-02T00:00:0${id}Z`, step: "players", commit: `c${id}`, files: [{ path: "a", sha256: sha }], runs: 3, falls_per_run, finished_percent: 50, minutes: 4 });
 function game(t) {
   const dir = tmpGame(t);
   ctxFor(dir).change((s) => {
     s.done.push({ id: "hero", at: "2027-01-01T00:00:00Z" });
+    s.step = "players";
     s.marks.push(mark("hero", 1, { hero: 5 }), mark("hero", 2, { hero: 8 }));
     s.numbers.push(numbers(1, "x", 4), numbers(2, "y", 1.5));
   });

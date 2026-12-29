@@ -7,6 +7,7 @@ It runs on your own computer. It makes no AI call, uses no network and asks for 
 You talk to your AI app as always; the app uses the Director's tools.
 It writes only in your game folder, in director/, and never over your own text.
 New here? Read START-HERE.md.
+Ghost Code (or any agent with a terminal): pick this repository next to your game; it runs node studio.mjs. See SKILL.md.
 Connect all four to your app: node connect.mjs claude-code --game /FULL/PATH/my-game (add --write to save).
 Needs Node 22. One server alone: node server.mjs --game /FULL/PATH/my-game
 Test: npm test

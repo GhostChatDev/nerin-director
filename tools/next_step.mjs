@@ -6,7 +6,10 @@ import { planHash } from "./check_plan.mjs";
 // What is still missing for a step, from the records. Empty: the step is done.
 function lacks(ctx, state, row) {
   if (row.check === "idea") return missing(state.idea).length || ctx.readText("director/GAME.md") === null ? ["the whole idea (start_game)"] : [];
-  if (row.check === "plan") return state.plan && state.plan.hash === planHash(ctx) ? [] : ["a PASS from check_plan for the plan as it is now"];
+  if (row.check === "plan") {
+    if (state.plan?.hash !== planHash(ctx)) return ["a PASS from check_plan for the plan as it is now"];
+    return saidYes(state, "plan", state.plan.passedAt) ? [] : ["the person's yes: show them the plan and ask, then person_says with their own words"];
+  }
   const out = [];
   const proof = latestProof(state, row.id);
   const bad = proof && proofProblem(ctx, proof);
@@ -46,9 +49,9 @@ function text(row, list, open) {
     `Why: ${row.why}`,
     `Studio: ${STUDIOS[row.studio]}.`,
     ...use,
-    ...(row.read?.length ? [`Read first (Ghost Game Skills, get_skill): ${row.read.join(", ")}.`] : []),
+    ...(row.read?.length ? [`Read first (Ghost Game Skills, get_skill): ${row.read.join(", ")}.`, "Where a skill says otherwise, the Director's rules win."] : []),
     `Done when: ${row.done}`,
-    `Proof to hand in: ${row.proof?.length ? `${row.proof.join(", ")} (commit first, then make it, then hand_in)` : row.check ? "none, code checks it" : "what shows it is mended (hand_in)"}`,
+    `Proof to hand in: ${row.proof?.length ? `${row.proof.join(", ")} (save the game first with a git commit, after git init once if there is no git; then make the files, then hand_in)` : row.check ? "none, code checks it" : "what shows it is mended (hand_in)"}`,
     ...(row.marks ? [`Marks: ${row.marks.join(", ")}. The weakest counts and must be ${PASS_MARK} or more.`] : []),
     ...(row.yes ? ["The person's yes is needed. Never write a yes they did not say."] : []),
     "Anything that costs money or goes public needs the person's yes first.",
