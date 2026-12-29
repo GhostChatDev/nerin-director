@@ -1,0 +1,92 @@
+import { missing } from "../lib/plan.mjs";
+import { latestProof, markFor, MARKS, openComplaint, PASS_MARK, proofProblem, saidYes, weakest } from "../lib/records.mjs";
+import { special, stepList, STUDIOS } from "../lib/steps.mjs";
+import { planHash } from "./check_plan.mjs";
+
+// What is still missing for a step, from the records. Empty: the step is done.
+function lacks(ctx, state, row) {
+  if (row.check === "idea") return missing(state.idea).length || ctx.readText("director/GAME.md") === null ? ["the whole idea (start_game)"] : [];
+  if (row.check === "plan") return state.plan && state.plan.hash === planHash(ctx) ? [] : ["a PASS from check_plan for the plan as it is now"];
+  const out = [];
+  const proof = latestProof(state, row.id);
+  const bad = proof && proofProblem(ctx, proof);
+  const types = proof && !bad ? proof.files.map((f) => f.type) : [];
+  const want = (row.proof || []).filter((t) => !types.includes(t));
+  if (bad) out.push(`proof that counts: the last one no longer counts, ${bad}. Hand in new proof`);
+  else if (want.length) out.push(`proof (${want.join(", ")}) with hand_in`);
+  else if (!proof) out.push("proof with hand_in");
+  if (out.length) return out;
+  const low = row.marks && weakest(markFor(state, row.id, proof), row.marks);
+  if (row.marks && !low) out.push(`a mark for ${row.marks.join(", ")} from a judge who did not build it (judge, then save_mark)`);
+  else if (low && low.value < PASS_MARK) out.push(`a mark of ${PASS_MARK} or more: mend it, hand in new proof, have it judged again`);
+  if (row.yes && !saidYes(state, row.id, proof.at)) out.push("the person's yes: show them the proof and ask, then person_says with their own words");
+  return out;
+}
+
+// A mark under 7: what to do instead. Twice less than 0.3 better: two other ideas.
+function mending(ctx, state, row) {
+  const proof = row.marks && latestProof(state, row.id);
+  if (!proof || proofProblem(ctx, proof)) return row;
+  const low = weakest(markFor(state, row.id, proof), row.marks);
+  if (!low || low.value >= PASS_MARK) return row;
+  const rounds = state.marks.filter((m) => m.step === row.id).map((m) => weakest(m, row.marks)?.value).filter((v) => v !== undefined);
+  const [a, b, c] = rounds.slice(-3);
+  const stuck = rounds.length >= 3 && c - b < 0.3 && b - a < 0.3;
+  const how = stuck ? special("two") : special("mend")[low.name];
+  return { ...row, ...how, title: `Mend the weakest: ${MARKS[low.name]} (${low.value} of 10)${stuck ? ", with two other ideas side by side" : ""}` };
+}
+
+function text(row, list, open) {
+  const at = list.findIndex((r) => r.id === row.id);
+  const use = Object.entries(row.use || {}).map(([studio, tools]) =>
+    `${STUDIOS[studio]} ${studio === "skills" ? "tools" : "tools and ops"}: ${tools.join("; ")}`);
+  return [
+    `${at < 0 ? "STEP before anything new" : `STEP ${at + 1} of ${list.length}`}: ${row.title}   [id ${row.id}]`,
+    `What: ${row.what}`,
+    `Why: ${row.why}`,
+    `Studio: ${STUDIOS[row.studio]}.`,
+    ...use,
+    ...(row.read?.length ? [`Read first (Ghost Game Skills, get_skill): ${row.read.join(", ")}.`] : []),
+    `Done when: ${row.done}`,
+    `Proof to hand in: ${row.proof?.length ? `${row.proof.join(", ")} (commit first, then make it, then hand_in)` : row.check ? "none, code checks it" : "what shows it is mended (hand_in)"}`,
+    ...(row.marks ? [`Marks: ${row.marks.join(", ")}. The weakest counts and must be ${PASS_MARK} or more.`] : []),
+    ...(row.yes ? ["The person's yes is needed. Never write a yes they did not say."] : []),
+    "Anything that costs money or goes public needs the person's yes first.",
+    `Still missing: ${open.join("; ")}.`,
+  ].join("\n");
+}
+
+export default {
+  name: "next_step",
+  description: "The ONE step to do now: what, why, which studio and tools, when it is done, what proof. Gives no new step while proof, mark or the person's yes is missing.",
+  inputSchema: { type: "object", properties: {} },
+  run(args, ctx) {
+    return ctx.change((state) => {
+      const open = (row, list, missingNow) => {
+        state.step = row.id;
+        state.opened[row.id] ??= ctx.now();
+        return text(row, list, missingNow);
+      };
+      const list = stepList(state);
+      // A complaint comes first. It is closed by proof handed in after it.
+      for (let said = openComplaint(state); said; said = openComplaint(state)) {
+        const row = { ...special("fix"), id: `fix-${said.id}` };
+        const proof = latestProof(state, row.id);
+        if (proof && proof.at >= said.at && !proofProblem(ctx, proof)) said.closed = ctx.now();
+        else {
+          state.opened[row.id] ??= said.at;
+          return open({ ...row, what: `${row.what} Their words, ${said.at.slice(0, 10)}: "${said.words}"` }, list, ["proof that it is mended (hand_in)"]);
+        }
+      }
+      for (const row of list) {
+        if (state.done.some((d) => d.id === row.id)) continue;
+        // idea and plan are passed by code alone, the others only after their step was opened
+        const missingNow = lacks(ctx, state, row);
+        if (!missingNow.length) state.done.push({ id: row.id, at: ctx.now() });
+        else return open(mending(ctx, state, row), list, missingNow);
+      }
+      state.step = null;
+      return "FINISHED\nEvery step has its proof. Show the board (show_board), ask the person what the players' play taught, and keep each lesson with learn.";
+    });
+  },
+};

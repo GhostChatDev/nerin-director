@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { proofKey, sha256 } from "../lib/records.mjs";
+import { stepList } from "../lib/steps.mjs";
+import check from "../tools/check_plan.mjs";
+import next from "../tools/next_step.mjs";
+import start from "../tools/start_game.mjs";
+import { ctxFor, IDEA, PLAN, tmpGame } from "./helpers.mjs";
+
+const planned = (t) => {
+  const ctx = ctxFor(tmpGame(t));
+  start.run({ ...IDEA, ...PLAN }, ctx);
+  check.run({}, ctx);
+  return ctx;
+};
+const step = (ctx) => next.run({}, ctx);
+const id = (ctx) => /\[id ([\w-]+)\]/.exec(step(ctx))[1];
+let n = 0;
+// What hand_in, save_mark and person_says will store (the shapes of DESIGN.md).
+function handIn(ctx, types) {
+  const files = types.map((type) => {
+    const rel = `proof/${++n}.${{ picture: "png", film: "gif", test: "txt", data: "jsonl" }[type]}`;
+    fs.mkdirSync(path.join(ctx.game, "proof"), { recursive: true });
+    fs.writeFileSync(path.join(ctx.game, rel), `proof ${n}`);
+    return { path: rel, type, bytes: 7, sha256: sha256(`proof ${n}`) };
+  });
+  ctx.change((s) => s.proof.push({ step: s.step, at: ctx.now(), by: "builder", commit: ctx.commit(), files }));
+  return files;
+}
+const mark = (ctx, marks) => ctx.change((s) => s.marks.push({ step: s.step, at: ctx.now(), judge: "other", proof: proofKey(s.proof.at(-1)), marks }));
+const say = (ctx, words, kind, about) => ctx.change((s) => s.says.push({ id: s.says.length + 1, at: ctx.now(), words, kind, about: about ?? s.step, closed: null }));
+const ALL = { hero: 8, weight: 8, hits: 8, place: 8, fair: 8, own: 8 };
+
+test("one step at a time: idea, then plan, then gray boxes", (t) => {
+  const ctx = ctxFor(tmpGame(t));
+  assert.equal(id(ctx), "idea");
+  start.run(IDEA, ctx);
+  assert.equal(id(ctx), "plan");
+  start.run(PLAN, ctx);
+  assert.equal(id(ctx), "plan", "not passed yet");
+  check.run({}, ctx);
+  assert.equal(id(ctx), "grayboxes");
+});
+
+test("says what, why, studio, tools, done and proof", (t) => {
+  const out = step(planned(t));
+  for (const word of [/^STEP \d+ of \d+/, /What:/, /Why:/, /Remi Studio/, /studio op=new/, /Done when:/, /Proof to hand in:/]) assert.match(out, word);
+  assert.equal(out.match(/\[id /g).length, 1);
+});
+
+test("a changed plan must pass again before it is left", (t) => {
+  const ctx = planned(t);
+  fs.appendFileSync(path.join(ctx.game, "director/GAME.md"), "more\n");
+  assert.equal(id(ctx), "plan");
+});
+
+test("no next step while proof, mark or yes is missing", (t) => {
+  const ctx = planned(t);
+  assert.equal(id(ctx), "grayboxes");
+  assert.equal(id(ctx), "grayboxes");
+  handIn(ctx, ["film"]);
+  assert.match(step(ctx), /Still missing: a mark/);
+  mark(ctx, { weight: 8, hits: 7 });
+  assert.equal(id(ctx), "hero");
+  handIn(ctx, ["picture"]);
+  mark(ctx, ALL);
+  assert.match(step(ctx), /Still missing: the person's yes/);
+  say(ctx, "the second one", "yes");
+  assert.equal(id(ctx), "first-room");
+});
+
+test("proof of the wrong type, a changed file and a failed test do not count", (t) => {
+  const ctx = planned(t);
+  step(ctx);
+  handIn(ctx, ["picture"]);
+  assert.match(step(ctx), /Still missing: proof \(film\)/);
+  const [film] = handIn(ctx, ["film"]);
+  fs.writeFileSync(path.join(ctx.game, film.path), "changed");
+  assert.match(step(ctx), /no longer counts.*changed/);
+  handIn(ctx, ["film"]);
+  ctx.change((s) => { s.proof.at(-1).failed = true; });
+  assert.match(step(ctx), /no longer counts.*fail/i);
+});
+
+test("a yes older than the newest proof does not count", async (t) => {
+  const ctx = planned(t);
+  step(ctx); handIn(ctx, ["film"]); mark(ctx, ALL); step(ctx);
+  say(ctx, "yes to anything", "yes");
+  await new Promise((r) => setTimeout(r, 5));
+  handIn(ctx, ["picture"]); mark(ctx, ALL);
+  assert.match(step(ctx), /Still missing: the person's yes/);
+});
+
+test("the weakest mark counts; under 7 the step is mending it", (t) => {
+  const ctx = planned(t);
+  step(ctx); handIn(ctx, ["film"]); mark(ctx, { weight: 10, hits: 6 });
+  const out = step(ctx);
+  assert.match(out, /Mend the weakest: hits are felt \(6 of 10\)/);
+  assert.match(out, /\[id grayboxes\]/);
+  handIn(ctx, ["film"]);
+  assert.match(step(ctx), /Still missing: a mark/);
+});
+
+test("twice less than 0.3 better: try two other ideas side by side", (t) => {
+  const ctx = planned(t);
+  step(ctx);
+  for (const hits of [5, 5.2]) { handIn(ctx, ["film"]); mark(ctx, { weight: 9, hits }); }
+  assert.doesNotMatch(step(ctx), /two other ideas/);
+  handIn(ctx, ["film"]); mark(ctx, { weight: 9, hits: 5.3 });
+  assert.match(step(ctx), /two other ideas side by side/);
+});
+
+test("a complaint comes before anything new", async (t) => {
+  const ctx = planned(t);
+  step(ctx);
+  say(ctx, "the jump feels stuck", "complaint");
+  const out = step(ctx);
+  assert.match(out, /\[id fix-1\]/);
+  assert.match(out, /"the jump feels stuck"/);
+  await new Promise((r) => setTimeout(r, 5));
+  handIn(ctx, ["film"]);
+  assert.equal(id(ctx), "grayboxes");
+  assert.ok(ctx.read().says[0].closed);
+});
+
+test("rooms two by two, then boss to players, then finished", (t) => {
+  const ctx = planned(t);
+  const seen = [];
+  for (let i = 0; i < 20; i++) {
+    const out = step(ctx);
+    if (/^FINISHED/.test(out)) break;
+    seen.push(ctx.read().step);
+    handIn(ctx, ["picture", "film", "test", "data"]); mark(ctx, ALL); say(ctx, "good", "yes");
+  }
+  assert.deepEqual(seen, ["grayboxes", "hero", "first-room", "look", "rooms-2-3", "rooms-4", "boss", "sound", "robot-test", "phone", "players"]);
+  assert.match(step(ctx), /^FINISHED/);
+});
+
+test("kinds of games and 3D change the step", () => {
+  const rows = (kind, dimension) => stepList({ idea: { ...IDEA, kind, dimension }, plan: null });
+  const get = (list, key) => list.find((r) => r.id === key);
+  assert.ok(get(rows("duel", "2d"), "grayboxes").use.remi.join().includes("kind=duel"));
+  assert.ok(get(rows("action", "3d"), "hero").use.comet.includes("make_3d"));
+  assert.ok(!get(rows("action", "3d"), "grayboxes").use.remi.join().includes("studio op=new"));
+});
+
+test("a new commit makes handed-in proof invalid", (t) => {
+  const ctx = planned(t);
+  const git = (...a) => execFileSync("git", ["-C", ctx.game, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { stdio: "pipe" });
+  git("init", "-q");
+  git("commit", "-q", "--allow-empty", "-m", "one");
+  step(ctx); handIn(ctx, ["film"]); mark(ctx, ALL);
+  git("commit", "-q", "--allow-empty", "-m", "two");
+  assert.match(step(ctx), /no longer counts, the game has a new commit/);
+});
+
+test("a later FAIL of the plan does not lose the rooms", (t) => {
+  const ctx = planned(t);
+  step(ctx);
+  fs.writeFileSync(path.join(ctx.game, "director/GAME.md"), "# Broken\n");
+  assert.match(check.run({}, ctx), /^FAIL/);
+  assert.ok(stepList(ctx.read()).some((r) => r.id === "rooms-2-3"));
+});

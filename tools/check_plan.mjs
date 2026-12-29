@@ -1,0 +1,48 @@
+import { readPlan } from "../lib/plan.mjs";
+import { sha256 } from "../lib/records.mjs";
+
+// Names everyone knows from other games. Code cannot know them all.
+const TAKEN = ["mario", "luigi", "zelda", "sonic", "pikachu", "pokemon", "kirby", "metroid", "samus", "mega man", "megaman", "castlevania", "minecraft", "steve", "kratos", "lara croft", "hollow knight", "cuphead"];
+
+export const planHash = (ctx) => sha256(`${ctx.readText("director/GAME.md")}\0${ctx.readText("director/ROOMS.md")}`);
+
+export function problems(p) {
+  const out = [];
+  if (!p.feeling) out.push("The feeling is missing. Say in one short line what the player should feel.");
+  else if (p.feeling.length > 80 || /[.!?]\s+\S/.test(p.feeling)) out.push("Put the feeling in one short line: one sentence, at most 80 letters.");
+  if (new Set(p.jobs.map((j) => j.toLowerCase())).size < 3) out.push("The tool needs at least 3 jobs, for example: hit, pull, swing.");
+  if (p.rooms.length < 3) out.push("ROOMS.md needs at least 3 rooms: a first room, one between, and the boss room.");
+  const tricks = new Map();
+  p.rooms.forEach((r, i) => {
+    const n = i + 1;
+    if (!r.trick) out.push(`Room ${n} has no trick of its own.`);
+    else if (tricks.has(r.trick.toLowerCase())) out.push(`Room ${tricks.get(r.trick.toLowerCase())} and room ${n} have the same trick. Each room needs its own.`);
+    else tricks.set(r.trick.toLowerCase(), n);
+    if (!(r.minutes > 0)) out.push(`Room ${n} has no minutes.`);
+  });
+  const total = p.rooms.reduce((sum, r) => sum + (r.minutes > 0 ? r.minutes : 0), 0);
+  if (total > 10) out.push(`The rooms add up to ${total} minutes. A first game is at most 10 minutes.`);
+  if (p.foes.length < 2) out.push("Name at least 2 kinds of foe.");
+  if (!p.boss) out.push("There is no boss. Say who waits in the last room.");
+  if (!p.ending) out.push("Say how it ends.");
+  const names = [p.title, p.hero, p.boss, ...p.foes].join(" | ").toLowerCase();
+  for (const word of TAKEN) if (new RegExp(`\\b${word}\\b`).test(names)) out.push(`"${word}" belongs to another game. Give it your own name.`);
+  return out;
+}
+
+export default {
+  name: "check_plan",
+  description: "Check director/GAME.md and ROOMS.md by code: PASS or FAIL with what to mend. Run it after every change of the plan.",
+  inputSchema: { type: "object", properties: {} },
+  run(args, ctx) {
+    const game = ctx.readText("director/GAME.md");
+    const rooms = ctx.readText("director/ROOMS.md");
+    if (game === null || rooms === null) return "FAIL\nThere is no plan yet. Call start_game first.";
+    const plan = readPlan(game, rooms);
+    const found = problems(plan);
+    // A FAIL keeps the last PASS: its hash no longer matches, and the number of rooms stays known.
+    if (!found.length) ctx.change((state) => { state.plan = { passedAt: ctx.now(), hash: planHash(ctx), rooms: plan.rooms.length }; });
+    if (found.length) return ["FAIL", ...found.map((p) => `- ${p}`)].join("\n");
+    return "PASS\nThe plan has what code can check. Code cannot tell if it is fun, or know every name that is taken. Show the plan to the person, then call next_step.";
+  },
+};
