@@ -1,0 +1,36 @@
+import { latestProof, MARKS, PASS_MARK, proofProblem } from "../lib/records.mjs";
+import { stepList } from "../lib/steps.mjs";
+
+// The open step, its proof that still counts and the marks it asks for. judge and save_mark share it.
+export function toJudge(ctx, state) {
+  if (!state.step) throw new Error("No step is open. Call next_step first.");
+  const proof = latestProof(state, state.step);
+  if (!proof) throw new Error("There is no proof yet. Hand it in with hand_in first.");
+  const bad = proofProblem(ctx, proof);
+  if (bad) throw new Error(`The proof no longer counts: ${bad}. Hand in new proof with hand_in.`);
+  return { proof, asked: stepList(state).find((r) => r.id === state.step)?.marks || [] };
+}
+
+export default {
+  name: "judge",
+  description: "A short brief for a judge who did NOT build it: the pictures and films, the feeling and the questions. Give the judge only this text.",
+  inputSchema: { type: "object", properties: {} },
+  run(args, ctx) {
+    const state = ctx.read();
+    const { proof, asked } = toJudge(ctx, state);
+    if (!asked.length) return "This step has no marks. Call next_step.";
+    const seen = proof.files.filter((f) => f.type === "picture" || f.type === "film");
+    if (!seen.length) throw new Error("There is no picture or film in the proof. A judge marks only what can be seen.");
+    return [
+      "BRIEF FOR THE JUDGE. You did not build this. Judge only what you see.",
+      "Look at every file below, a film frame by frame. If you cannot see one, say so and give no marks.",
+      ...seen.map((f) => `- ${f.type}: ${f.path}`),
+      `The player should feel: ${state.idea.feeling}`,
+      "Give each a mark from 0 to 10:",
+      ...asked.map((name) => `- ${name}: ${MARKS[name]}`),
+      `${PASS_MARK} means a stranger would call it good. The weakest mark counts, not the middle. For each mark name the worst thing you saw.`,
+      "Then call save_mark with your own name, the marks and one short note.",
+      "Note for whoever runs this: the Director is only code. It cannot know who really judged; it only asks for a name that is not the builder's.",
+    ].join("\n");
+  },
+};
