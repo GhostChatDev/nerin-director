@@ -1,0 +1,44 @@
+import { writeIfOurs } from "../lib/own.mjs";
+import { line } from "../lib/plan.mjs";
+import { latestProof } from "../lib/records.mjs";
+import { stepList } from "../lib/steps.mjs";
+
+const KINDS = ["yes", "no", "complaint", "note"];
+const FILE = "director/PERSON.md";
+
+const log = (says) => `# What you said\n\nNewest first, word for word.\n${says.toReversed().map((s) =>
+  `\n## ${s.at.slice(0, 10)} ${s.at.slice(11, 16)} UTC, ${s.kind}${s.about ? `, about ${s.about}` : ""}\n\n${s.words.split(/\r?\n/).map((w) => `> ${w}`).join("\n")}\n`).join("")}`;
+
+export default {
+  name: "person_says",
+  description: "Keep the person's own words, word for word. A complaint becomes the next step. Never write a yes, or any words, the person did not say.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      words: { type: "string", description: "exactly as said, never tidied" },
+      kind: { type: "string", description: "yes, no, complaint or note" },
+      about: { type: "string", description: "step id; left out: the open step" },
+    },
+    required: ["words", "kind"],
+  },
+  run(args, ctx) {
+    const { words, kind } = args;
+    if (typeof words !== "string" || !words.trim()) throw new Error("Give the person's words, as they said them.");
+    if (words.length > 4000) throw new Error("That is over 4000 letters. Keep it in parts, each word for word.");
+    if (!KINDS.includes(kind)) throw new Error(`kind is one of: ${KINDS.join(", ")}.`);
+    return ctx.change((state) => {
+      const about = line(args.about, 60) || state.step || "";
+      const known = about === state.step || stepList(state).some((r) => r.id === about);
+      if (about && !known) throw new Error(`There is no step "${about}". Leave about out for the open step.`);
+      state.says.push({ id: state.says.length + 1, at: ctx.now(), words, kind, about: about || null, closed: null });
+      const out = [writeIfOurs(ctx, state, FILE, log(state.says)) ? `Kept, word for word, in ${FILE}.` : `Kept. I kept your ${FILE} as you changed it; the new words are in director/state.json.`];
+      if (kind === "complaint") out.push("This comes before anything new. Call next_step now.");
+      if (kind === "yes") {
+        out.push("Never write a yes the person did not say.");
+        if (!latestProof(state, about)) out.push("There is nothing handed in for this step yet, so this yes passes nothing. Show the proof first, then ask.");
+      }
+      if (kind === "no") out.push("Ask what should be different, and keep that too.");
+      return out.join("\n");
+    });
+  },
+};
