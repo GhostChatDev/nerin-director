@@ -24,8 +24,13 @@ test("Ghost Game Skills tools and skills are real", { skip: !SKILLS && "not on t
 });
 
 test("Comet Kit tools are real", { skip: !COMET && "not on this computer" }, async (t) => {
-  const names = (await list(serve(t, path.join(COMET, "mcp/server.mjs"), ["--out", tmpGame(t)]))).map((x) => x.name);
-  for (const use of used("comet")) assert.ok(names.includes(use.split(" ")[0]), use);
+  const tools = await list(serve(t, path.join(COMET, "mcp/server.mjs"), ["--out", tmpGame(t)]));
+  for (const use of used("comet")) {
+    const [name, ...words] = use.split(" ");
+    const tool = tools.find((x) => x.name === name);
+    assert.ok(tool, use);
+    for (const [key, value] of words.map((w) => w.split("="))) assert.ok(tool.inputSchema.properties[key]?.enum?.includes(value), use);
+  }
 });
 
 test("Remi Studio tools, ops and kinds are real", { skip: !REMI && "not on this computer" }, async (t) => {

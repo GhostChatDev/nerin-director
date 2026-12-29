@@ -6,5 +6,7 @@ A step is passed only with proof, a mark from someone who did not build it, and 
 It runs on your own computer. It makes no AI call, uses no network and asks for no key.
 You talk to your AI app as always; the app uses the Director's tools.
 It writes only in your game folder, in director/, and never over your own text.
-Needs Node 22. Start: node server.mjs --game /FULL/PATH/my-game
+New here? Read START-HERE.md.
+Connect all four to your app: node connect.mjs claude-code --game /FULL/PATH/my-game (add --write to save).
+Needs Node 22. One server alone: node server.mjs --game /FULL/PATH/my-game
 Test: npm test

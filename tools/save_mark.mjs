@@ -3,8 +3,12 @@ import { MARKS, PASS_MARK, proofKey, weakest } from "../lib/records.mjs";
 import { toJudge } from "./judge.mjs";
 
 const bare = (name) => String(name ?? "").toLowerCase().replace(/\s+/g, "");
-// Two proofs show the same work: same commit, same file contents.
-const work = (p) => JSON.stringify([p.commit, p.files.map((f) => f.sha256).sort()]);
+// Every file of this proof was already in a proof that has marks: nothing new to look at.
+function seenBefore(state, proof) {
+  const judged = new Set(state.marks.filter((m) => m.step === state.step).map((m) => m.proof));
+  const seen = new Set(state.proof.filter((p) => p.step === state.step && judged.has(proofKey(p))).flatMap((p) => p.files.map((f) => f.sha256)));
+  return proof.files.every((f) => seen.has(f.sha256));
+}
 
 export default {
   name: "save_mark",
@@ -31,8 +35,7 @@ export default {
       if (!Object.values(marks).every((v) => typeof v === "number" && v >= 0 && v <= 10)) throw new Error("Each mark is a number from 0 to 10.");
       const gap = asked.filter((k) => marks[k] === undefined);
       if (gap.length) throw new Error(`Marks are missing: ${gap.join(", ")}.`);
-      const judged = new Set(state.marks.filter((m) => m.step === state.step).map((m) => m.proof));
-      if (state.proof.some((p) => p.step === state.step && judged.has(proofKey(p)) && work(p) === work(proof))) {
+      if (seenBefore(state, proof)) {
         throw new Error("These files already have their marks. Mend the game and hand in new proof; do not ask again for a better mark.");
       }
       state.marks.push({ step: state.step, at: ctx.now(), judge, proof: proofKey(proof), marks, note: line(args.note, 500) });
