@@ -21,7 +21,7 @@
       "variants": {
         "castle": { "use": { "remi": ["studio op=new kind=castle folder=godot", "game op=start", "look op=move", "test op=run"] } },
         "duel": { "use": { "remi": ["studio op=new kind=duel folder=godot", "game op=start", "look op=move", "test op=run"] }, "read": ["combat-design"] },
-        "runner": { "add": "He runs by himself: judge the jump, the cut, the things in the way and what ends a run (game/road.gd).", "use": { "remi": ["studio op=new kind=endless-run folder=godot", "game op=start", "look op=move", "test op=run"] } },
+        "runner": { "add": "He runs by himself: judge the jump, the cut, the things in the way and what ends a run.", "use": { "remi": ["studio op=new kind=endless-run folder=godot", "game op=start", "look op=move", "test op=run"] } },
         "run-shoot": { "use": { "remi": ["studio op=new kind=run-shoot folder=godot", "game op=start", "look op=move", "test op=run"] } },
         "rhythm": { "use": { "remi": ["studio op=new kind=jazz folder=godot", "game op=start", "look op=move", "test op=run"] } },
         "3d": { "add": "It is a 3D game. Remi Studio has one 3D starter, the 3D adventure (kind=adventure), so every 3D game begins there, whatever its kind. Speed, jump, blows, foes, camera and the land are in game/data.gd.", "use": { "remi": ["studio op=new kind=adventure folder=godot", "game op=start", "game op=input", "look op=move", "test op=run"] }, "read": ["godot-3d-essentials"],

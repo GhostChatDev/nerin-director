@@ -1,11 +1,11 @@
 import { readPlan } from "../lib/plan.mjs";
-import { isRunner, planFile, readRoad, roadProblems } from "../lib/road.mjs";
+import { planFile, readRoad, roadPlanned, roadProblems } from "../lib/road.mjs";
 import { sha256 } from "../lib/records.mjs";
 
 // Names everyone knows from other games. Code cannot know them all.
 const TAKEN = ["mario", "luigi", "zelda", "sonic", "pikachu", "pokemon", "kirby", "metroid", "samus", "mega man", "megaman", "castlevania", "minecraft", "steve", "kratos", "lara croft", "hollow knight", "cuphead"];
 
-export const planHash = (ctx, idea) => sha256(`${ctx.readText("director/GAME.md")}\0${ctx.readText(planFile(idea))}`);
+export const planHash = (ctx, state) => sha256(`${ctx.readText("director/GAME.md")}\0${ctx.readText(planFile(roadPlanned(ctx, state)))}`);
 
 export function problems(p) {
   const out = [];
@@ -42,16 +42,16 @@ export default {
   description: "Check director/GAME.md and ROOMS.md (a runner: ROAD.md) by code: PASS or FAIL with what to mend. Run it after every change of the plan.",
   inputSchema: { type: "object", properties: {} },
   run(args, ctx) {
-    const idea = ctx.read().idea, runner = isRunner(idea);
+    const before = ctx.read(), runner = roadPlanned(ctx, before);
     const game = ctx.readText("director/GAME.md");
-    const table = ctx.readText(planFile(idea));
+    const table = ctx.readText(planFile(runner));
     if (game === null || table === null) return "FAIL\nThere is no plan yet. Call start_game first.";
     const plan = runner ? { ...readPlan(game, ""), ...readRoad(table) } : readPlan(game, table);
     const found = problems(plan);
     // A FAIL keeps the last PASS: its hash no longer matches, and the number of rooms stays known.
     if (!found.length) ctx.change((state) => { // the same plan keeps its time, so a yes said to it still counts
-      const hash = planHash(ctx, idea);
-      state.plan = { passedAt: state.plan?.hash === hash ? state.plan.passedAt : ctx.now(), hash, rooms: (runner ? plan.pieces : plan.rooms).length }; });
+      const hash = planHash(ctx, before);
+      state.plan = { passedAt: state.plan?.hash === hash ? state.plan.passedAt : ctx.now(), hash, rooms: (runner ? plan.pieces : plan.rooms).length, ...(runner && { road: true }) }; });
     if (found.length) return ["FAIL", ...found.map((p) => `- ${p}`)].join("\n");
     return `PASS\nThe plan has what code can check. Code cannot tell if it is fun, or know every name that is taken. Show the ${runner ? "road pieces and speed stages" : "table of rooms"} to the person and ask. Keep their own answer with person_says (about: plan), then call next_step.`;
   },

@@ -1,6 +1,6 @@
 import { sha256 } from "../lib/records.mjs";
 import { FIELDS, gameMd, line, missing, planMd, planPart, QUESTIONS } from "../lib/plan.mjs";
-import { isRunner, planFile } from "../lib/road.mjs";
+import { planFile, roadPlanned } from "../lib/road.mjs";
 
 const str = { type: "string" };
 const strs = { type: "array", items: str };
@@ -50,7 +50,9 @@ export default {
     }
     // A file is filled again only while it is exactly what the Director wrote.
     // One record for each file, so that a stop half way does not turn our own file into "a person's text".
-    const said = Object.entries({ "director/GAME.md": gameMd(idea), [planFile(idea)]: planMd(idea) }).map(([rel, text]) => ctx.change((state) => {
+    const road = roadPlanned(ctx, ctx.read());
+    // GAME.md of a runner planned in rooms keeps its boss: it is written as it was then.
+    const said = Object.entries({ "director/GAME.md": gameMd(idea, road), [planFile(road)]: planMd(idea, road) }).map(([rel, text]) => ctx.change((state) => {
       const there = ctx.readText(rel);
       if (there === text) return `${rel} is up to date.`;
       if (there === null) ctx.writeNew(rel, text);
@@ -59,7 +61,7 @@ export default {
       state.written[rel] = sha256(text);
       return `Wrote ${rel}.`;
     }));
-    const open = isRunner(idea) ? "jobs, foes (things in the way), ending (what ends a run), pieces, stages" : "jobs, foes, boss, ending, rooms";
+    const open = road ? "jobs, foes (things in the way), ending (what ends a run), pieces, stages" : "jobs, foes, boss, ending, rooms";
     return [...said, `Fill what is still empty (${open}) with the person, then call check_plan.`].join("\n");
   },
 };

@@ -5,12 +5,13 @@ import { studioRoots } from "../lib/studios.mjs";
 import { latestProof, markFor, MARKS, openComplaint, PASS_MARK, proofProblem, saidYes, weakest } from "../lib/records.mjs";
 import { fitted, special, stepList, STUDIOS } from "../lib/steps.mjs";
 import { planHash } from "./check_plan.mjs";
+import { readRoad } from "../lib/road.mjs";
 
 // What is still missing for a step, from the records. Empty: the step is done.
 function lacks(ctx, state, row) {
   if (row.check === "idea") return missing(state.idea).length || ctx.readText("director/GAME.md") === null ? ["the whole idea (start_game)"] : [];
   if (row.check === "plan") {
-    if (state.plan?.hash !== planHash(ctx, state.idea)) return ["a PASS from check_plan for the plan as it is now"];
+    if (state.plan?.hash !== planHash(ctx, state)) return ["a PASS from check_plan for the plan as it is now"];
     return saidYes(state, "plan", state.plan.passedAt) ? [] : ["the person's yes: show them the plan and ask, then person_says with their own words"];
   }
   const out = [];
@@ -71,7 +72,7 @@ export default {
       const open = (row, list, missingNow) => {
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
-        const commands = ctx.terminal ? `\n${commandsFor(row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style })}` : "";
+        const commands = ctx.terminal ? `\n${commandsFor(row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style, stages: readRoad(ctx.readText("director/ROAD.md") ?? "").stages })}` : "";
         return text(row, list, missingNow) + commands;
       };
       const list = stepList(state);
