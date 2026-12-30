@@ -30,6 +30,14 @@ test("an unknown kind or dimension is asked again", (t) => {
   assert.match(out, /2D or 3D/);
 });
 
+test("a platformer is kept as an action game", (t) => {
+  const ctx = ctxFor(tmpGame(t));
+  const out = start.run({ ...IDEA, kind: "Platformer" }, ctx);
+  assert.doesNotMatch(out, /Ask the person/);
+  assert.equal(ctx.read().idea.kind, "action");
+  assert.match(ctx.readText("director/GAME.md"), /^Kind: action$/m);
+});
+
 test("fills its own untouched files, never a person's text", (t) => {
   const ctx = ctxFor(tmpGame(t));
   start.run(IDEA, ctx);
