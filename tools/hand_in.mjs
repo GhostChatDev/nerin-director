@@ -1,11 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import { ignored } from "../lib/changes.mjs";
 import { line } from "../lib/plan.mjs";
 import { fileType, PASS_MARK, sha256, weakest } from "../lib/records.mjs";
 import { stepList } from "../lib/steps.mjs";
 
 const OWN = /^director\/(game|rooms|person|lessons|state[^/]*|board)\.(md|json|html)$/i;
 const MOST = 200 * 1024 * 1024;
+const PASTED = 1_000_000; // letters
 // How a picture or film file starts. A text renamed to .png is not a picture.
 const START = {
   png: /^89504e470d0a1a0a/, jpg: /^ffd8ff/, jpeg: /^ffd8ff/, webp: /^52494646.{8}57454250/, gif: /^47494638/,
@@ -51,30 +53,67 @@ function look(ctx, rel, since, mended) {
   return { file: { path: name, type, bytes: data.length, sha256: sha256(data) }, failed: type === "test" && (FAILED.test(plain(data)) || !PASSED.test(plain(data))) };
 }
 
+// A new place in director/proof/ for this step: `write` makes the file and throws when one is there.
+function fresh(ctx, step, end, write) {
+  const stem = `director/proof/${step}-${ctx.now().replace(/\W/g, "-")}`;
+  for (let n = 1; ; n++) {
+    const rel = `${stem}-${n}${end}`;
+    if (fs.existsSync(ctx.path(`${stem}-${n}`))) continue;
+    try {
+      write(rel);
+      return rel;
+    } catch (err) {
+      if (err.code !== "EEXIST") throw err;
+    }
+  }
+}
+// The pasted text of a test run, kept as a file of its own. An app with only MCP tools cannot write one.
+const keep = (ctx, step, text) => fresh(ctx, step, ".txt", (rel) => {
+  if (!ctx.writeNew(rel, text.endsWith("\n") ? text : `${text}\n`)) throw Object.assign(new Error(rel), { code: "EEXIST" });
+});
+
+// Filming again writes over the last film. So what comes from a folder that is not part of the Godot project
+// (film frames, shots) is kept as a copy in the records, and the copy is the proof.
+function safe(ctx, step, file) {
+  if (!ignored(ctx.game, file.path)) return file;
+  const rel = fresh(ctx, step, `/${path.posix.basename(file.path)}`, (to) => {
+    fs.mkdirSync(path.dirname(ctx.path(to)), { recursive: true });
+    fs.copyFileSync(ctx.path(file.path), ctx.path(to), fs.constants.COPYFILE_EXCL);
+  });
+  return { ...file, path: rel };
+}
+
 export default {
   name: "hand_in",
-  description: "Hand in the proof for the open step: ALL its pictures, films, test output or play logs in one call, made after the step was given.",
+  description: "Hand in the proof for the open step: ALL its pictures, films, test output or play logs in one call, made after the step was given. No file for the test output? Paste its text as test_output.",
   inputSchema: {
     type: "object",
     properties: {
       files: { type: "array", items: { type: "string" }, description: "paths inside the game folder" },
+      test_output: { type: "string", description: "the whole text a test run printed, unchanged. For tests only, never for pictures or films" },
       by: { type: "string", description: "name of who built it" },
     },
-    required: ["files", "by"],
+    required: ["by"],
   },
   run(args, ctx) {
     const by = line(args.by, 80);
     if (!by) throw new Error("Say who built it (by).");
-    if (!Array.isArray(args.files) || !args.files.length || args.files.length > 40 || !args.files.every((f) => typeof f === "string")) {
-      throw new Error("Give files: 1 to 40 paths inside the game folder.");
+    const { test_output: pasted, files = [] } = args;
+    if (pasted !== undefined && (typeof pasted !== "string" || !pasted.trim() || pasted.length > PASTED)) {
+      throw new Error("test_output is the text a test run printed, not empty and at most a million letters.");
+    }
+    if (!Array.isArray(files) || (!files.length && pasted === undefined) || files.length > 40 || !files.every((f) => typeof f === "string")) {
+      throw new Error("Give files (1 to 40 paths inside the game folder), test_output, or both.");
     }
     return ctx.change((state) => {
       if (!state.step) throw new Error("No step is open. Call next_step first.");
       const since = Date.parse(state.opened[state.step]) || 0;
       const mended = lowSince(state);
-      const got = args.files.map((rel) => look(ctx, rel, since, mended));
+      // The files first: when one is refused, nothing is written.
+      const got = files.map((rel) => look(ctx, rel, since, mended));
+      if (pasted !== undefined) got.push(look(ctx, keep(ctx, state.step, pasted), since, mended));
       const failed = got.some((g) => g.failed);
-      state.proof.push({ step: state.step, at: ctx.now(), by, commit: ctx.commit(), failed, files: got.map((g) => g.file) });
+      state.proof.push({ step: state.step, at: ctx.now(), by, commit: ctx.commit(got.map((g) => g.file)), failed, files: got.map((g) => safe(ctx, state.step, g.file)) });
       const kept = `Kept ${got.length} file(s) for the step ${state.step}.`;
       if (failed) return `${kept}\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again.`;
       return `${kept}\nA changed file or a new commit makes this proof invalid. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
