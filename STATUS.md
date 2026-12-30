@@ -8,6 +8,8 @@
   For ghost-code it writes director/STUDIOS.md; next_step in a terminal prints whole command lines.
 - Twelve or more steps from idea to players, each passed only with proof, marks and your yes where needed.
 - The owner's page: director/board.html. A play log script for Godot 4.
+- An endless runner plans road pieces, speed stages and what ends a run (director/ROAD.md), and is marked for feeling.
+- In 3D and in a runner, every picture and film is of the run, past the title screen.
 
 ## Tried
 - 133 tests: 132 pass, 1 skipped. The skipped one needs Godot 4.7 (NERIN_GODOT). It passed when run.
@@ -22,7 +24,7 @@
 - A new file in the game after `hand_in` (a saved screenshot, a new Comet design) makes the proof stale, so hand in last.
 - A film that comes out byte for byte the same after an unrelated change cannot be marked a second time.
 - The hero step asks for designs labelled A, B, C. Code does not check that the labels are there.
-- No mark asks "does it have the feeling". Only the plan step asks how the tool makes the feeling stronger.
+- Only a runner has a mark for the feeling. In the other kinds only the plan step asks about it.
 - Gray boxes start from Remi Studio's drawn stand-in hero, not from plain boxes.
 - The art styles offered are the two Comet Kit can draw. Another style is warned about, with no tool for it.
 - connect has no update command. Its settings hold full paths of one computer; do not commit them or their .bak.

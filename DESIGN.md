@@ -12,6 +12,7 @@ Node 22 standard library only. No AI call, no network. Writes only inside the `-
 | `lib/lock.mjs` `lib/project.mjs` | one writer at a time; where the Godot project is (`godot/` in the game) |
 | `lib/steps.mjs` `steps.json` | the steps as data |
 | `lib/plan.mjs` | the questions, GAME.md and ROOMS.md |
+| `lib/road.mjs` | a runner's ROAD.md: road pieces and speed stages, and their checks |
 | `lib/board.mjs` `lib/board_page.mjs` `lib/own.mjs` | the owner's page; files replaced only while unedited |
 | `tools/*.mjs` | the ten tools |
 | `player_log.gd` | the play log script for a Godot 4 game |
@@ -130,8 +131,11 @@ A person's own entry of a studio is changed only if it holds nothing private, an
 ## Steps
 
 `steps.json`: one row per step (`id, title, what, why, studio, use, read, done, proof, marks, yes, check`).
-`variants` by kind or `2d`/`3d`: `read` is added, `use` replaces that studio's list, `add` is added to `what`,
-anything else replaces. `repeat: "rooms"` becomes one row for every two rooms between room 1 and the boss room.
+`variants` by kind or `2d`/`3d` (a step can have its own): `own: true` is a whole new step. Else `read` is added, `use` replaces that studio's list, `add` is added to `what`,
+anything else replaces. `repeat: "rooms"` becomes one row for every two rooms between room 1 and the boss room, `"pieces"` one for
+every two road pieces after the first.
+Remi's 3D starter and endless run wait on a title screen, so there `look op=scene` (and, in them, `look op=move`)
+becomes pictures of the running game: game op=start, input, step, shot or strip.
 `mend` is used when the weakest mark is under 7, `two` when two rounds gained under 0.3, `fix` for a complaint.
 `tests/real_tools.test.mjs` checks every named tool and skill against the three real servers
 (set `NERIN_SKILLS`, `NERIN_COMET`, `NERIN_REMI` to their folders).

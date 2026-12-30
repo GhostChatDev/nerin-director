@@ -10,7 +10,7 @@ import { planHash } from "./check_plan.mjs";
 function lacks(ctx, state, row) {
   if (row.check === "idea") return missing(state.idea).length || ctx.readText("director/GAME.md") === null ? ["the whole idea (start_game)"] : [];
   if (row.check === "plan") {
-    if (state.plan?.hash !== planHash(ctx)) return ["a PASS from check_plan for the plan as it is now"];
+    if (state.plan?.hash !== planHash(ctx, state.idea)) return ["a PASS from check_plan for the plan as it is now"];
     return saidYes(state, "plan", state.plan.passedAt) ? [] : ["the person's yes: show them the plan and ask, then person_says with their own words"];
   }
   const out = [];

@@ -5,7 +5,7 @@ import { line } from "../lib/plan.mjs";
 import { fileType, PASS_MARK, sha256, weakest } from "../lib/records.mjs";
 import { stepList } from "../lib/steps.mjs";
 
-const OWN = /^director\/(game|rooms|person|lessons|state[^/]*|board)\.(md|json|html)$/i;
+const OWN = /^director\/(game|rooms|road|person|lessons|state[^/]*|board)\.(md|json|html)$/i;
 const MOST = 200 * 1024 * 1024;
 const PASTED = 1_000_000; // letters
 // How a picture or film file starts. A text renamed to .png is not a picture.
