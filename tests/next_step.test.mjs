@@ -208,8 +208,11 @@ test("3D films with game op=strip: look op=move cannot film on Remi's 3D starter
     const rows = [...stepList({ idea, plan: PLAN }), ...[special("fix"), ...Object.values(special("mend"))].map((r) => fitted(r, idea))];
     for (const row of rows.filter((r) => r.use?.remi)) assert.ok(!row.use.remi.includes("look op=move"), `${kind} ${row.title || row.what}`);
     for (const row of [boxes({ kind, dimension: "3d" }), fitted(special("mend").hits, idea)]) {
-      assert.ok(row.use.remi.includes("game op=start") && row.use.remi.includes("game op=strip"), row.what);
-      assert.match(row.what, /game op=strip do="tap jump" around=hero to=shots\/film\.png/);
+      const at = (op) => row.use.remi.indexOf(`game op=${op}`);
+      // The starter waits on its title screen: a jump leaves it, then the film shows a jump, a walk and cuts.
+      assert.ok(at("start") >= 0 && at("start") < at("input") && at("input") < at("strip"), row.use.remi.join());
+      assert.match(row.what, /game op=input do="tap jump at 40"/);
+      assert.match(row.what, /game op=strip do="tap jump at 8, hold up at 40 for 30, tap x at 84, tap x at 102" count=12 every=10 to=shots\/film\.png/);
       assert.doesNotMatch(row.what, /look op=move makes/);
     }
   }
