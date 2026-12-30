@@ -71,7 +71,7 @@ export default {
       const open = (row, list, missingNow) => {
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
-        const commands = ctx.terminal ? `\n${commandsFor(row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, style: state.idea?.style })}` : "";
+        const commands = ctx.terminal ? `\n${commandsFor(row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style })}` : "";
         return text(row, list, missingNow) + commands;
       };
       const list = stepList(state);
