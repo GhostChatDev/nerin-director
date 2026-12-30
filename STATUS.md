@@ -24,7 +24,7 @@ Remi Studio, Ghost Game Skills and Godot 4.7.2 on Linux. Every yes, mark and pla
 - MCP with the four servers: the first five steps, 2D and 3D. The sixth is given.
 - The changes to the game are few and small. One stretch of ledge or one lantern stands for "one more room".
 - Both web builds started in Chromium at 390 x 844 and took a key, with no error.
-- Run it: NERIN_WHOLE=1 node --test tests/whole_game.test.mjs, about 20 minutes. In parts: see the top of the file.
+- Run it: NERIN_WHOLE=1 node --test tests/whole_game.test.mjs, about 22 minutes. In parts: see the top of the file.
 
 Found and mended here: 2D pictures and moving films showed the title screen; the phone and players steps printed the
 yes before the proof, so they never passed; a long terminal answer could be cut inside a command; the 3D hero step

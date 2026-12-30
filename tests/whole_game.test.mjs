@@ -4,7 +4,7 @@
 //
 // EVERY yes, mark and player number here is SIMULATED. It says so in its own words, and it lives in a throwaway game.
 //
-// It takes long (about 15 minutes for all of it on 4 processors), so it runs only when asked:
+// It takes long (about 22 minutes for all of it on 4 processors), so it runs only when asked:
 //   NERIN_WHOLE=1 node --test tests/whole_game.test.mjs
 // The studios: NERIN_SKILLS, NERIN_COMET, NERIN_REMI (or folders beside this one); Godot: NERIN_GODOT or `godot`.
 // In parts: NERIN_WHOLE=/a/folder keeps the games there, NERIN_STEPS=3 walks three steps of each and stops; the next
@@ -108,6 +108,9 @@ const sh = (game, command) => spawnSync("sh", ["-c", command], { cwd: game, enco
 const write = (file, value) => fs.writeFileSync(file, `${JSON.stringify(value)}\n`);
 const save = (game, why) => sh(game, `git add -A && git -c user.name=walk -c user.email=walk@example.invalid commit -qm '${why}'`);
 
+// Remi Studio keeps a started game running: end it, or a Godot stays behind.
+const stop = (game) => spawnSync(process.execPath, [path.join(roots.remi, "tools/godot/cli.mjs"), "game", "stop", "--project", path.join(game, "godot")], { timeout: 60000 });
+
 // The whole answer of a Director command: a long one ends with the file that holds all of it.
 const whole = (out) => {
   const rest = /\n\.\.\. the rest is in (.+)\n/.exec(out);
@@ -209,7 +212,8 @@ function folder(t, name) {
 
 for (const dimension of ["2d", "3d"]) {
   test(`${dimension.toUpperCase()}: from an empty folder to a phone web build, printed commands unchanged`, { skip: skip || (!templates() && "Godot's web export template is not here") }, (t) => {
-    walk(t, dimension, folder(t, `walk-${dimension}`), Number(process.env.NERIN_STEPS) || 0);
+    const game = folder(t, `walk-${dimension}`);
+    try { walk(t, dimension, game, Number(process.env.NERIN_STEPS) || 0); } finally { stop(game); }
   });
 }
 
@@ -359,7 +363,7 @@ for (const dimension of ["2d", "3d"]) {
     const game = folder(t, `mcp-${dimension}`), done = path.join(game, "walked");
     if (fs.existsSync(done)) return t.diagnostic("this part is done: its folder says so");
     for (const name of fs.readdirSync(game)) fs.rmSync(path.join(game, name), { recursive: true, force: true }); // a half one starts again
-    await overMcp(t, dimension, game);
+    try { await overMcp(t, dimension, game); } finally { stop(game); }
     fs.writeFileSync(done, "");
   });
 }
