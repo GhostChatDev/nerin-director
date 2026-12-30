@@ -39,12 +39,15 @@ const remi = [process.env.NERIN_REMI, path.join(ROOT, "..", "remi-2d-and-3d-stud
 const real = !remi ? "Remi Studio is not on this computer" : !process.env.NERIN_GODOT && "NERIN_GODOT is not set";
 
 test("on the real starter the printed commands reach a box, and the fastest speed stage", { skip: real }, (t) => {
+  // Hooks run in the order they are given: the game ends first, then tmpGame's hook takes its folder away.
+  let stop = () => {};
+  t.after(() => stop());
   const game = tmpGame(t), own = { ...roots, remi };
   const row = stepList({ idea: RUN, plan: { rooms: 5, road: true } }).find((r) => r.id === "speed");
   const env = { ...process.env, GODOT: process.env.NERIN_GODOT };
   const sh = (command) => spawnSync("sh", ["-c", command], { cwd: game, env, encoding: "utf8", timeout: 90000 });
   const cli = run(own, "remi"), project = path.join(game, "godot");
-  t.after(() => sh(`${cli} game stop --project ${project}`));
+  stop = () => sh(`${cli} game stop --project ${project}`);
   assert.equal(sh(`${cli} studio new kind=endless-run folder=${project} title=Frog`).status, 0);
   const all = commandsFor(row, { game, roots: own, title: "Frog", dimension: "2d", kind: "runner", stages: RUN.stages }).split("\n");
   const lines = all.map((l) => l.trim()).filter((l) => / game (start|input|eval|until|strip) /.test(l));
