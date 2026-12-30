@@ -23,7 +23,9 @@ function say(text, code = 0) {
   if (text.length > MOST) {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "nerin-")), "answer.txt");
     fs.writeFileSync(file, text);
-    text = `${text.slice(0, MOST)}\n... the rest is in ${file}`;
+    // Between two lines: half a command pasted into a terminal does something else.
+    const end = text.lastIndexOf("\n", MOST);
+    text = `${text.slice(0, end > 0 ? end : MOST)}\n... the rest is in ${file}`;
   }
   process.stdout.write(`${text}\n`);
   process.exitCode = code;

@@ -17,6 +17,34 @@
 - A real run with Godot 4.7 on Linux: Remi Studio made the game in godot/, the feel tricks went in, its tests were
   green, a film frame sheet was handed in and judged, and the board was made.
 
+## A whole game, walked (tests/whole_game.test.mjs)
+A ninja who saves the lanterns of a village, from an empty folder to a web build for a phone, with the real Comet Kit,
+Remi Studio, Ghost Game Skills and Godot 4.7.2 on Linux. Every yes, mark and player number was SIMULATED.
+- Terminal only, printed commands unchanged: 2D all 12 steps (web build 39 MB), 3D all 12 steps (40 MB).
+- MCP with the four servers: the first five steps, 2D and 3D. The sixth is given.
+- The changes to the game are few and small. One stretch of ledge or one lantern stands for "one more room".
+- Both web builds started in Chromium at 390 x 844 and took a key, with no error.
+- Run it: NERIN_WHOLE=1 node --test tests/whole_game.test.mjs, about 20 minutes. In parts: see the top of the file.
+
+Found and mended here: 2D pictures and moving films showed the title screen; the phone and players steps printed the
+yes before the proof, so they never passed; a long terminal answer could be cut inside a command; the 3D hero step
+did not say over MCP to move Remi's starter hero aside; an empty heading; one move's film passed for rooms and boss.
+
+Found in other studios, not changed:
+- Remi Studio, 3D web build on a phone held upright (project export preset=Web to=build/index.html, 390 x 844): the
+  title and a button are cut at both sides. The 2D build is a small band in the middle of the screen.
+- Remi Studio has no tool that moves or removes a file, so an MCP app without a file tool stops at the 3D hero.
+- Comet Kit make_hero leaves out words it does not know (lantern, hood): it says so only under "unknown".
+- Remi Studio test playtest times=20 plays 25 rounds, and the 2D starter came out "TOO EASY".
+
+Not proven:
+- Whether a game is good. No judge looked; the marks were made up and say so.
+- No real person, phone, Mac, Ghost Code task or AI app. A test script did the maker's work, not a model.
+- Only the kinds action (2D) and adventure (3D). Runner, castle, duel, run-shoot and rhythm were not walked.
+- The boss step's film is still the hero's own move unless the maker takes a strip at the boss: it is only said.
+- Over MCP past step five.
+- The walk needs Godot's web export template. Without it the two terminal walks are skipped.
+
 ## Weak
 - Code cannot know who really judged, whether a yes was really said, or whether a picture shows this game.
 - A change that is not committed makes proof stale. Not seen: `.import` and `.uid` files (Godot writes them), films,
@@ -35,5 +63,5 @@
 - Ghost Code has not used studio.mjs in a real task yet.
 - No real AI app has loaded the four. Nothing was tried on a Mac, iPhone or iPad.
 - No download from GitHub was done. This repository has to be pushed, and the other three have to be there.
-- No whole game was built with it. Past the hero step the flow ran only in tests with small stand-in files.
-- Moving films (ffmpeg) through the Director, Windows, and 3D games were not tried with the real studios.
+- Past the walk above, no whole game was built with it.
+- Windows was not tried.

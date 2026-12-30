@@ -2,10 +2,14 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { commandsFor } from "../lib/commands.mjs";
 import { stepList } from "../lib/steps.mjs";
-import { IDEA, ROOT, tmpGame } from "./helpers.mjs";
+import check from "../tools/check_plan.mjs";
+import say from "../tools/person_says.mjs";
+import start from "../tools/start_game.mjs";
+import { ctxFor, IDEA, PLAN, ROOT, tmpGame } from "./helpers.mjs";
 
 // Stand-ins: only the words of the commands are read, nothing is run.
 const roots = { director: ROOT, skills: ROOT, comet: ROOT, remi: ROOT };
@@ -54,4 +58,25 @@ test("a studio with nothing to run gets no empty heading", (t) => {
 test("2D: the film of one move is not passed off as the new rooms or the boss", (t) => {
   for (const id of ["rooms-2-3", "boss"]) assert.match(printed(t, idea("2d"), id), /look move films the hero's own blows, not your new room or boss.*game op=strip/, id);
   assert.doesNotMatch(printed(t, idea("3d"), "boss"), /look move films/);
+});
+
+test("a long answer in a terminal is cut between lines, never inside a command", (t) => {
+  // A deep folder makes long commands, as a long home folder does on a person's computer.
+  const game = path.join(tmpGame(t), "g".repeat(200), "h".repeat(200));
+  fs.mkdirSync(game, { recursive: true });
+  const ctx = ctxFor(game);
+  start.run({ ...IDEA, ...PLAN, dimension: "3d" }, ctx);
+  check.run({}, ctx);
+  say.run({ words: "SIMULATED yes: a test", kind: "yes", about: "plan" }, ctx);
+  const got = spawnSync(process.execPath, [path.join(ROOT, "studio.mjs"), "next_step", "--game", game], { encoding: "utf8" });
+  const [shown, rest] = got.stdout.split("\n... the rest is in ");
+  assert.ok(rest, got.stdout);
+  const whole = fs.readFileSync(rest.trim(), "utf8");
+  t.after(() => fs.rmSync(path.dirname(rest.trim()), { recursive: true, force: true }));
+  assert.ok(whole.startsWith(`${shown}\n`), `cut inside a line: ...${shown.slice(-120)}`);
+});
+
+test("3D hero: the starter's own hero has to be moved aside, also for an app that gets no commands", () => {
+  const row = stepList({ idea: idea("3d", "adventure"), plan: { rooms: 3 } }).find((r) => r.id === "hero");
+  assert.match(row.what, /rename art\/hero\.glb to art\/hero\.glb\.starter/);
 });
