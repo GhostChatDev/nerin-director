@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { KINDS } from "../lib/plan.mjs";
 import { proofKey, sha256 } from "../lib/records.mjs";
-import { stepList } from "../lib/steps.mjs";
+import { fitted, special, stepList } from "../lib/steps.mjs";
 import check from "../tools/check_plan.mjs";
 import next from "../tools/next_step.mjs";
 import start from "../tools/start_game.mjs";
@@ -200,4 +200,31 @@ test("a later FAIL of the plan does not lose the rooms", (t) => {
   fs.writeFileSync(path.join(ctx.game, "director/GAME.md"), "# Broken\n");
   assert.match(check.run({}, ctx), /^FAIL/);
   assert.ok(stepList(ctx.read()).some((r) => r.id === "rooms-2-3"));
+});
+
+test("3D films with game op=strip: look op=move cannot film on Remi's 3D starter", () => {
+  for (const kind of KINDS) {
+    const idea = { ...IDEA, kind, dimension: "3d" };
+    const rows = [...stepList({ idea, plan: PLAN }), ...[special("fix"), ...Object.values(special("mend"))].map((r) => fitted(r, idea))];
+    for (const row of rows.filter((r) => r.use?.remi)) assert.ok(!row.use.remi.includes("look op=move"), `${kind} ${row.title || row.what}`);
+    for (const row of [boxes({ kind, dimension: "3d" }), fitted(special("mend").hits, idea)]) {
+      assert.ok(row.use.remi.includes("game op=start") && row.use.remi.includes("game op=strip"), row.what);
+      assert.match(row.what, /game op=strip do="tap jump" around=hero to=shots\/film\.png/);
+      assert.doesNotMatch(row.what, /look op=move makes/);
+    }
+  }
+  const flat = { ...IDEA, dimension: "2d" };
+  assert.equal(fitted(special("mend").hits, flat), special("mend").hits, "2D films with look op=move as before");
+});
+
+test("next_step mends a 3D game without look op=move too", (t) => {
+  const ctx = ctxFor(tmpGame(t));
+  start.run({ ...IDEA, ...PLAN, dimension: "3d" }, ctx);
+  check.run({}, ctx);
+  say(ctx, "yes, this plan", "yes", "plan");
+  step(ctx); handIn(ctx, ["film", "test"]); mark(ctx, { weight: 8, hits: 4 });
+  const out = step(ctx);
+  assert.match(out, /Mend the weakest/);
+  assert.match(out, /game op=strip/);
+  assert.doesNotMatch(out, /tools and ops:.*look op=move/);
 });
