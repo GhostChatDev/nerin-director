@@ -217,7 +217,8 @@ test("3D films with game op=strip: look op=move cannot film on Remi's 3D starter
     }
   }
   const flat = { ...IDEA, dimension: "2d" };
-  assert.equal(fitted(special("mend").hits, flat), special("mend").hits, "2D films with look op=move as before");
+  const hits = fitted(special("mend").hits, flat).use.remi;
+  assert.ok(hits.includes("look op=move") && !hits.includes("game op=strip"), "2D films with look op=move as before");
 });
 
 test("next_step mends a 3D game without look op=move too", (t) => {

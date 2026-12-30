@@ -56,8 +56,9 @@ test("a room picture is taken before the fight of the film", (t) => {
   assert.equal(shotsArePlayed(lines, "first-room"), 2);
 });
 
-test("a 2D game that is not a runner keeps its pictures as they were", (t) => {
+// `look scene` of a 2D starter is a picture of its title screen: seen with the real side-action starter.
+test("a 2D game that is not a runner takes its pictures of the playing game too", (t) => {
   const lines = commands(t, every(IDEA).find((r) => r.id === "first-room"), IDEA);
-  assert.ok(lines.some((l) => l.includes(" look scene to=shots/room.png")), lines.join("\n"));
-  assert.ok(!lines.some((l) => l.includes(" game shot ")));
+  assert.ok(lines.some((l) => l.includes(" game shot to=shots/room.png")), lines.join("\n"));
+  assert.ok(!lines.some((l) => l.includes(" look scene ")));
 });
