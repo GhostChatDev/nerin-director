@@ -1,6 +1,6 @@
 import { missing } from "../lib/plan.mjs";
 import { latestProof, markFor, MARKS, openComplaint, PASS_MARK, proofProblem, saidYes, weakest } from "../lib/records.mjs";
-import { special, stepList, STUDIOS } from "../lib/steps.mjs";
+import { fitted, special, stepList, STUDIOS } from "../lib/steps.mjs";
 import { planHash } from "./check_plan.mjs";
 
 // What is still missing for a step, from the records. Empty: the step is done.
@@ -36,7 +36,7 @@ function mending(ctx, state, row) {
   const [a, b, c] = rounds.slice(-3);
   const stuck = rounds.length >= 3 && c - b < 0.3 && b - a < 0.3;
   const how = stuck ? special("two") : special("mend")[low.name];
-  return { ...row, ...how, title: `Mend the weakest: ${MARKS[low.name]} (${low.value} of 10)${stuck ? ", with two other ideas side by side" : ""}` };
+  return fitted({ ...row, ...how, title: `Mend the weakest: ${MARKS[low.name]} (${low.value} of 10)${stuck ? ", with two other ideas side by side" : ""}` }, state.idea);
 }
 
 function text(row, list, open) {
@@ -73,7 +73,7 @@ export default {
       const list = stepList(state);
       // A complaint comes first. It is closed by proof handed in after it.
       for (let said = openComplaint(state); said; said = openComplaint(state)) {
-        const row = { ...special("fix"), id: `fix-${said.id}` };
+        const row = fitted({ ...special("fix"), id: `fix-${said.id}` }, state.idea);
         const proof = latestProof(state, row.id);
         if (proof && proof.at >= said.at && !proofProblem(ctx, proof)) said.closed = ctx.now();
         else {
