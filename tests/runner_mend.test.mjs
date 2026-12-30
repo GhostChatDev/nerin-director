@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { commandsFor, run } from "../lib/commands.mjs";
+import { commandsFor, q, run } from "../lib/commands.mjs";
 import { STUDIOS } from "../lib/connect_apps.mjs";
 import { readRoad } from "../lib/road.mjs";
 import { stepList } from "../lib/steps.mjs";
@@ -54,6 +54,11 @@ test("on the real starter the printed commands reach a box, and the fastest spee
   }
   const at = sh(`${cli} game eval code='[scene.room.far >= 500, scene.room.hero.st != "dead"]' --project ${project}`);
   assert.match(at.stdout, /\[true, true\]/);
+  // Something is in the way in the picture that the film begins with, also at the top speed.
+  const ahead = 'scene.room.foes.any(func(f): return is_instance_valid(f) and f.st != "dead" and f.position.x > scene.room.hero.position.x and f.position.x < scene.room.hero.position.x + GameData.PICTURE.x * 0.75)';
+  const lines2 = lines.filter((l) => !/ game strip /.test(l));
+  for (const line of lines2) assert.equal(sh(line).status, 0, line);
+  assert.match(sh(`${cli} game eval code=${q(ahead)} --project ${project}`).stdout, /true/);
 });
 
 test("metres with thousands are whole numbers, speeds may have a decimal comma", () => {
