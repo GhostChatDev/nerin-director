@@ -147,7 +147,7 @@ test("kinds of games and 3D change the step", () => {
   const rows = (kind, dimension) => stepList({ idea: { ...IDEA, kind, dimension }, plan: null });
   const get = (list, key) => list.find((r) => r.id === key);
   assert.ok(get(rows("duel", "2d"), "grayboxes").use.remi.join().includes("kind=duel"));
-  assert.ok(get(rows("action", "3d"), "hero").use.comet.includes("make_3d"));
+  assert.ok(get(rows("action", "3d"), "hero").use.comet.includes("make_hero for=remi-adventure"));
   assert.ok(get(rows("action", "3d"), "grayboxes").use.remi.includes("studio op=new kind=adventure folder=godot"));
 });
 
@@ -209,7 +209,7 @@ test("3D films with game op=strip: look op=move cannot film on Remi's 3D starter
     for (const row of rows.filter((r) => r.use?.remi)) assert.ok(!row.use.remi.includes("look op=move"), `${kind} ${row.title || row.what}`);
     for (const row of [boxes({ kind, dimension: "3d" }), fitted(special("mend").hits, idea)]) {
       assert.ok(row.use.remi.includes("game op=start") && row.use.remi.includes("game op=strip"), row.what);
-      assert.match(row.what, /game op=strip do="tap jump" around=hero to=shots\/film\.png/);
+      assert.match(row.what, /game op=strip do="tap jump at 40, hold down at 50 for 60" count=6 every=18 to=shots\/film\.png/);
       assert.doesNotMatch(row.what, /look op=move makes/);
     }
   }

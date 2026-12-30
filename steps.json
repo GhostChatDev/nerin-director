@@ -41,7 +41,11 @@
       "read": ["character-design-for-games"],
       "done": "The person picked one of the three and its sheet is in the game.",
       "proof": ["picture"], "marks": ["hero", "own"], "yes": true,
-      "variants": { "3d": { "use": { "comet": ["get_guide kind=thing", "check_recipe", "look", "change_part", "make_3d"] }, "read": ["blender-python-models"] } } },
+      "variants": {
+        "2d": { "add": "Remi Studio's 2D starters paint their hero by game/hero_body.gd, not from a Comet Kit sheet: paint the picked design there by hand. A Comet Kit sheet (make_hero for=2d also writes its .tres) is for your own scenes." },
+        "3d": { "what": "Make 3 different heroes from words with make_hero for=remi-adventure, each with other words, and show the person their three pictures, labelled A, B, C. list_heroes says the known words; change_hero swaps parts or colours. Then make the picked one again into the game (into=art, as=hero): it becomes art/hero.glb, the hero Remi Studio's 3D adventure wears. Heroes are made of blocks or small cubes (look=voxels): for another look, ask the person first.",
+          "done": "The person picked one of the three, it is art/hero.glb in the game, the tests are green and a picture shows it moving.",
+          "use": { "comet": ["list_heroes", "make_hero for=remi-adventure", "change_hero"], "remi": ["test op=run", "game op=start", "game op=strip"] } } } },
     { "id": "first-room", "title": "One room, fully finished", "studio": "remi",
       "what": "Build only room 1 with the chosen hero, art, sound and its trick. Film every move, look frame by frame, mend, film again.",
       "why": "This room sets the standard for everything after it.",
@@ -102,12 +106,12 @@
       "proof": ["data"], "yes": true }
   ],
   "mend": {
-    "hero": { "what": "Make the hero clearer: bigger simple shapes, check it as a black shape, stronger difference from the place.", "why": "The weakest mark decides how good the game feels.", "studio": "comet", "use": { "comet": ["look", "change_part"] }, "read": ["character-design-for-games"], "done": "New pictures or film, marked 7 or more." },
+    "hero": { "what": "Make the hero clearer: bigger simple shapes, check it as a black shape, stronger difference from the place.", "why": "The weakest mark decides how good the game feels.", "studio": "comet", "use": { "comet": ["look", "change_part"] }, "deep": { "use": { "comet": ["change_hero"] } }, "read": ["character-design-for-games"], "done": "New pictures or film, marked 7 or more." },
     "weight": { "what": "Give movement weight: a wind up, a fast strike, a settle, squash on landing.", "why": "The weakest mark decides how good the game feels.", "studio": "remi", "use": { "remi": ["look op=move", "look op=compare"] }, "read": ["attack-animation", "run-jump-land-animation"], "done": "A new film, marked 7 or more." },
     "hits": { "what": "Make hits felt: a short stop, a shake, a flash, sparks, a sound, all on the same step.", "why": "The weakest mark decides how good the game feels.", "studio": "remi", "use": { "remi": ["look op=move", "look op=compare"], "skills": ["add_feel_tricks"] }, "read": ["feel-tricks", "hit-sparks-and-dust"], "done": "A new film, marked 7 or more." },
     "place": { "what": "Make the place more beautiful: layers for depth, one light, one colour mood, something that moves.", "why": "The weakest mark decides how good the game feels.", "studio": "remi", "use": { "remi": ["look op=scene", "look op=compare"] }, "read": ["godot-2d-light-and-mood", "tiles-and-room-art"], "done": "New pictures, marked 7 or more." },
     "fair": { "what": "Make it fair: clear warnings, no attack from off the screen, fewer foes at once.", "why": "The player should lose only by their own reading.", "studio": "remi", "use": { "remi": ["test op=playtest", "look op=move"] }, "read": ["combat-design"], "done": "A new film, marked 7 or more." },
-    "own": { "what": "Make it more your own: change one thing no other game has, in the hero, the tool or the world.", "why": "Another game may guide the feel, never the names, art or levels.", "studio": "comet", "use": { "comet": ["look", "change_part"] }, "read": ["game-ideas"], "done": "New pictures or film, marked 7 or more." }
+    "own": { "what": "Make it more your own: change one thing no other game has, in the hero, the tool or the world.", "why": "Another game may guide the feel, never the names, art or levels.", "studio": "comet", "use": { "comet": ["look", "change_part"] }, "deep": { "use": { "comet": ["change_hero", "look", "change_part"] } }, "read": ["game-ideas"], "done": "New pictures or film, marked 7 or more." }
   },
   "two": { "what": "Two rounds gained almost nothing. Stop polishing. Make 2 other ideas side by side, show both, and keep the better one.", "why": "Small changes are not getting there.", "studio": "remi", "use": { "remi": ["look op=compare"] }, "read": ["prototype-fast"], "done": "Proof of the better idea, marked 7 or more." },
   "fix": { "title": "Mend what the person complained about", "what": "Mend this before anything new, then show them.", "why": "The person's report is the final test.", "studio": "remi", "use": { "remi": ["game op=start", "look op=move", "test op=run"], "director": ["hand_in"] }, "read": ["film-look-improve"], "done": "A picture, film or test made after their words shows it is mended." }

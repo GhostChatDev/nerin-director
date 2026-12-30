@@ -5,6 +5,7 @@
   player_numbers, learn, show_board. Code only: no AI call, no network, no packages.
 - studio.mjs: the same ten tools as one plain command, for Ghost Code and every agent with a terminal. SKILL.md tells it the way.
 - connect.mjs puts all four studios into claude-code, claude-desktop, cursor or vscode, and takes them out again.
+  For ghost-code it writes director/STUDIOS.md; next_step in a terminal prints whole command lines.
 - Twelve or more steps from idea to players, each passed only with proof, marks and your yes where needed.
 - The owner's page: director/board.html. A play log script for Godot 4.
 

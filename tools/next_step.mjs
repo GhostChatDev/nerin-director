@@ -1,4 +1,7 @@
+import path from "node:path";
+import { commandsFor } from "../lib/commands.mjs";
 import { missing } from "../lib/plan.mjs";
+import { studioRoots } from "../lib/studios.mjs";
 import { latestProof, markFor, MARKS, openComplaint, PASS_MARK, proofProblem, saidYes, weakest } from "../lib/records.mjs";
 import { fitted, special, stepList, STUDIOS } from "../lib/steps.mjs";
 import { planHash } from "./check_plan.mjs";
@@ -68,7 +71,8 @@ export default {
       const open = (row, list, missingNow) => {
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
-        return text(row, list, missingNow);
+        const commands = ctx.terminal ? `\n${commandsFor(row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension })}` : "";
+        return text(row, list, missingNow) + commands;
       };
       const list = stepList(state);
       // A complaint comes first. It is closed by proof handed in after it.
@@ -89,7 +93,8 @@ export default {
         else return open(mending(ctx, state, row), list, missingNow);
       }
       state.step = null;
-      return "FINISHED\nEvery step has its proof. Show the board (show_board), ask the person what the players' play taught, and keep each lesson with learn.";
+      const last = ctx.terminal ? commandsFor({ use: { director: ["show_board", "learn"] } }, { game: ctx.game, roots: studioRoots(ctx.game) }) : "";
+      return "FINISHED\nEvery step has its proof. Show the board (show_board), ask the person what the players' play taught, and keep each lesson with learn." + last;
     });
   },
 };

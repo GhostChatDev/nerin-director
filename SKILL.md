@@ -5,7 +5,10 @@ description: Leads the making of a game from one idea to players - plan, one ste
 # Make a game with Nerin Director
 Run it from the game's folder. STUDIO is the folder this file is in; it may be read-only.
 
-1. `node STUDIO/studio.mjs next_step` says the one thing to do now. Do only that step.
+0. Once per computer: `node STUDIO/connect.mjs ghost-code --game GAME --write` fetches the other studios
+   and writes `director/STUDIOS.md`, the command of each one. Already have them? Add `--from FOLDER`.
+1. `node STUDIO/studio.mjs next_step` says the one thing to do now, with the command line of every tool it names.
+   Do only that step.
 2. New game: ask the person who the hero is, what they use, the world, the feeling. Then
    `node STUDIO/studio.mjs start_game @idea.json` and `node STUDIO/studio.mjs check_plan`.
 3. Build the step with the other studios: Ghost Game Skills (how), Comet Kit (art, sound), Remi Studio (the game).

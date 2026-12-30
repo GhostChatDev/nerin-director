@@ -2,7 +2,8 @@
 // Connects the four studios to your AI app. It shows the change first; only --write saves it.
 //   node connect.mjs claude-code --game FOLDER [--write]
 //   node connect.mjs off claude-code --game FOLDER [--write]        takes them out again
-// Apps: claude-code, claude-desktop, cursor, vscode (you can name several).
+// Apps: claude-code, claude-desktop, cursor, vscode, ghost-code (you can name several).
+// ghost-code has no settings file: it gets director/STUDIOS.md, the commands of the four studios.
 // The studios come from GitHub with your own sign-in (gh or git) into ~/.nerin-director/studios (--into FOLDER),
 // or from folders you have already: --from FOLDER (holds them), or --from skills=A --from comet=B --from remi=C.
 import fs from "node:fs";
@@ -12,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { APPS, change, entriesFor, OWNER, readSettings, settingsPath, Stop, STUDIOS, writeSettings } from "./lib/connect_apps.mjs";
 import { fetchStudio, programs } from "./lib/connect_get.mjs";
 import { gameRoot, inside } from "./lib/paths.mjs";
+import { writePage } from "./lib/studios.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const say = (text = "") => console.log(text);
@@ -63,11 +65,11 @@ function places({ from, base, into }) {
 
 function connect(want) {
   if (Number(process.versions.node.split(".")[0]) < 22) throw new Stop(`this Node is ${process.versions.node}. The studios need Node 22 or newer, from nodejs.org`);
-  const needsGame = !want.off || want.apps.some((a) => APPS[a].file);
+  const needsGame = !want.off || want.apps.some((a) => APPS[a].file || APPS[a].page);
   if (needsGame && !want.game) throw new Stop("say your game folder with --game /full/path/my-game");
   const game = want.game ? gameRoot(path.resolve(want.game)) : null;
 
-  let entries = () => null;
+  let entries = () => null, found = {}, studios = null;
   if (!want.off) {
     const { roots, fetch, lost } = places(want);
     if (lost.length) throw new Stop(`${lost.join(" ")} Nothing was changed`);
@@ -83,15 +85,21 @@ function connect(want) {
         throw new Stop("sign in to GitHub on this computer (gh auth login) with an account that may see these repositories, then run this again. No app settings were changed");
       }
     }
-    const found = programs(roots.remi);
+    studios = roots;
+    found = programs(roots.remi);
     for (const line of found.missing) say(line);
     entries = (app) => entriesFor(app, roots, { game, ...found });
   }
 
   let red = 0;
   for (const app of want.apps) {
-    const { title, key, after } = APPS[app];
+    const { title, key, after, page } = APPS[app];
     try {
+      if (page) {
+        for (const line of writePage(game, want.off ? null : studios, want.write)) say(line);
+        if (want.write && !want.off) say(`  ${after}`);
+        continue;
+      }
       const file = settingsPath(app, process.platform, os.homedir(), process.env, game);
       const old = readSettings(file);
       const wanted = entries(app);
