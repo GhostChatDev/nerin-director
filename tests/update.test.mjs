@@ -1,10 +1,11 @@
 // "node connect.mjs update" brings the fetched studios up to date: real git repositories, all on this computer.
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 import { STUDIOS } from "../lib/connect_apps.mjs";
 import { hasVersion } from "../lib/connect_get.mjs";
 import { ROOT, tmpGame } from "./helpers.mjs";
@@ -168,6 +169,41 @@ test("another node on PATH, or a per-shell link of fnm, is not written", posix, 
 });
 
 test("a Node path with its version in it is said, a link that stays is not", () => {
-  for (const p of ["/opt/homebrew/Cellar/node/22.1.0/bin/node", "/Users/a/.nvm/versions/node/v22.1.0/bin/node", "C:\\Users\\a\\AppData\\Roaming\\nvm\\v22.1.0\\node.exe"]) assert.ok(hasVersion(p), p);
+  for (const p of ["/opt/homebrew/Cellar/node/22.1.0/bin/node", "/Users/a/.nvm/versions/node/v22.1.0/bin/node", "C:\\Users\\a\\AppData\\Roaming\\nvm\\v22.1.0\\node.exe", "/home/a/.local/share/fnm/node-versions/v22.0.0/installation/bin/node", "/home/a/.asdf/installs/nodejs/22.1.0/bin/node", "/home/a/.volta/tools/image/node/22.1.0/bin/node"]) assert.ok(hasVersion(p), p);
   for (const p of ["/opt/homebrew/bin/node", "/opt/homebrew/opt/node/bin/node", "/Users/a/.nvm/current/bin/node", "/usr/bin/node", "C:\\Program Files\\nodejs\\node.exe"]) assert.ok(!hasVersion(p), p);
+});
+
+test("two updates at once both end well", async (t) => {
+  const w = world(t);
+  const go = () => promisify(execFile)(process.execPath, [path.join(ROOT, "connect.mjs"), "update", "--into", w.into], { timeout: 80000 })
+    .catch((err) => assert.fail(err.stdout));
+  for (let round = 1; round <= 4; round++) {
+    const now = FETCHED.map((s) => newer(w, s.repo, `news${round}.txt`));
+    await Promise.all([go(), go()]);
+    assert.deepEqual(FETCHED.map((s) => head(w.at[s.repo])), now, `round ${round}`);
+  }
+  assert.deepEqual(fs.readdirSync(w.into).sort(), FETCHED.map((s) => s.repo).sort(), "no lock is left behind");
+});
+
+test("a lock that git left behind is named, and is not taken for a file of yours", (t) => {
+  const w = world(t);
+  newer(w, "comet-kit");
+  const was = head(w.at["comet-kit"]), lock = path.join(w.at["comet-kit"], ".git", "index.lock");
+  put(lock, "");
+  const got = update(w);
+  assert.equal(got.status, 1, got.stdout);
+  assert.ok(lineOf(got.stdout, "Comet Kit").includes(lock), got.stdout);
+  assert.doesNotMatch(lineOf(got.stdout, "Comet Kit"), /file of yours/);
+  assert.equal(head(w.at["comet-kit"]), was);
+  assert.ok(fs.existsSync(lock), "a lock is not ours to remove");
+});
+
+test("a merge that git refuses for another reason is not called a file of yours", (t) => {
+  const w = world(t);
+  newer(w, "comet-kit");
+  put(path.join(w.at["comet-kit"], ".git", "refs", "heads", "main.lock"), "");
+  const got = update(w);
+  assert.equal(got.status, 1, got.stdout);
+  assert.doesNotMatch(lineOf(got.stdout, "Comet Kit"), /file of yours/);
+  assert.match(lineOf(got.stdout, "Comet Kit"), /git could not bring it forward/);
 });
