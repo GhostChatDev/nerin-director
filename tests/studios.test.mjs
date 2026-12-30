@@ -122,7 +122,7 @@ test("the 3D hero is made from words with make_hero and becomes art/hero.glb", (
   assert.ok(all.includes(`mv -n ${q(path.join(art, "hero.glb"))} ${q(path.join(art, "hero.glb.starter"))}`), all.join("\n"));
   assert.ok(all.some((l) => l.includes(`make_hero '{"words":"red ninja","for":"remi-adventure","into":"art","as":"hero"}'`)), all.join("\n"));
   const film = lines(commandsFor(hero, { ...c, dimension: "3d" })).find((l) => l.includes(" game strip "));
-  assert.match(film, /do='tap jump at 40, hold down at 50 for 60' count=6 every=18 to=shots\/hero\.png/);
+  assert.match(film, /do='tap jump at 8, hold up at 40 for 30, tap x at 84, tap x at 102' count=12 every=10 to=shots\/hero\.png/);
   fs.writeFileSync(path.join(art, "hero_hero.json"), "{}");
   assert.ok(!lines(commandsFor(hero, c)).some((l) => l.startsWith("mv ")), "a hero Comet Kit made is remade, not moved");
 });
