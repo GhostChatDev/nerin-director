@@ -74,7 +74,7 @@ A mark also holds `commit` and `sameGame` (better than a low mark with the same 
 **hand_in** `{ files: [rel], test_output, by }` (files, test_output or both)
 - `test_output` is the pasted text of a test run. It is written to `director/proof/` under a new name and read like
   any test file. It is never a picture or a film.
-- A file from a folder with `.gdignore` (film frames, shots) is copied to `director/proof/` and the copy is the
+- A file from a folder with `.gdignore` or from `shots/`, and any `film.png`, is copied to `director/proof/` and the copy is the
   proof, because filming again writes over it.
 - Refuse when `state.step` is null (say: call next_step).
 - Each file: `ctx.path`, a real file, not empty, modified after `state.opened[state.step]` (allow 2 seconds).

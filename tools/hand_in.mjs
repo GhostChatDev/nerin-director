@@ -72,10 +72,10 @@ const keep = (ctx, step, text) => fresh(ctx, step, ".txt", (rel) => {
   if (!ctx.writeNew(rel, text.endsWith("\n") ? text : `${text}\n`)) throw Object.assign(new Error(rel), { code: "EEXIST" });
 });
 
-// Filming again writes over the last film. So what comes from a folder that is not part of the Godot project
-// (film frames, shots) is kept as a copy in the records, and the copy is the proof.
+// Filming again writes over the last film. So what comes from a folder that is not part of the game (film frames,
+// shots) or is a film.png is kept as a copy in the records, and the copy is the proof.
 function safe(ctx, step, file) {
-  if (!ignored(ctx.game, file.path)) return file;
+  if (!ignored(ctx.game, file.path) && !/(^|\/)(shots\/|film\.png$)/i.test(file.path)) return file;
   const rel = fresh(ctx, step, `/${path.posix.basename(file.path)}`, (to) => {
     fs.mkdirSync(path.dirname(ctx.path(to)), { recursive: true });
     fs.copyFileSync(ctx.path(file.path), ctx.path(to), fs.constants.COPYFILE_EXCL);
