@@ -2,6 +2,7 @@
 // Connects the four studios to your AI app. It shows the change first; only --write saves it.
 //   node connect.mjs claude-code --game FOLDER [--write]
 //   node connect.mjs off claude-code --game FOLDER [--write]        takes them out again
+//   node connect.mjs update [--into FOLDER]                        brings the fetched studios up to date
 // Apps: claude-code, claude-desktop, cursor, vscode, ghost-code (you can name several).
 // ghost-code has no settings file: it gets director/STUDIOS.md, the commands of the four studios.
 // The studios come from GitHub with your own sign-in (gh or git) into ~/.nerin-director/studios (--into FOLDER),
@@ -13,13 +14,14 @@ import { fileURLToPath } from "node:url";
 import { APPS, change, entriesFor, OWNER, readSettings, settingsPath, Stop, STUDIOS, writeSettings } from "./lib/connect_apps.mjs";
 import { fetchStudio, programs } from "./lib/connect_get.mjs";
 import { gameRoot, inside } from "./lib/paths.mjs";
+import { update } from "./lib/update.mjs";
 import { writePage } from "./lib/studios.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const say = (text = "") => console.log(text);
 
 function read(argv) {
-  const got = { apps: [], from: {}, base: null, game: null, into: path.join(os.homedir(), ".nerin-director", "studios"), write: false, off: false };
+  const got = { apps: [], from: {}, base: null, game: null, into: path.join(os.homedir(), ".nerin-director", "studios"), write: false, off: false, update: false };
   const words = [...argv];
   const value = (flag) => {
     const v = words.shift();
@@ -36,10 +38,12 @@ function read(argv) {
       if (pair) got.from[pair[1]] = path.resolve(pair[2]);
       else got.base = path.resolve(v);
     } else if (word === "off" && !got.apps.length) got.off = true;
+    else if (word === "update") got.update = true;
     else if (Object.hasOwn(APPS, word)) got.apps.push(word);
     else throw new Stop(`I do not know "${word}". The apps are: ${Object.keys(APPS).join(", ")}`);
   }
-  if (!got.apps.length) throw new Stop(`say which app: ${Object.keys(APPS).join(", ")}. For example: node connect.mjs claude-code --game /full/path/my-game`);
+  if (got.update && (got.apps.length || got.off || got.game || got.base || Object.keys(got.from).length)) throw new Stop("update goes by itself: node connect.mjs update (with --into FOLDER if you fetched there)");
+  if (!got.update && !got.apps.length) throw new Stop(`say which app: ${Object.keys(APPS).join(", ")}. For example: node connect.mjs claude-code --game /full/path/my-game`);
   return got;
 }
 
@@ -128,7 +132,8 @@ function connect(want) {
 }
 
 try {
-  process.exitCode = connect(read(process.argv.slice(2)));
+  const want = read(process.argv.slice(2));
+  process.exitCode = want.update ? update(want.into, HERE, say) : connect(want);
 } catch (err) {
   say(`Stopped: ${err.message}.`);
   process.exitCode = 1;

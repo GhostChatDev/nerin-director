@@ -17,6 +17,7 @@ Node 22 standard library only. No AI call, no network. Writes only inside the `-
 | `tools/*.mjs` | the ten tools |
 | `player_log.gd` | the play log script for a Godot 4 game |
 | `connect.mjs` `lib/connect_apps.mjs` `lib/connect_get.mjs` | puts the four studios into an app's settings |
+| `lib/update.mjs` | `connect.mjs update`: fast forward only, a clean folder on its own branch, nothing removed |
 
 Each tool has its own test file, `tests/<tool>.test.mjs`. `tests/end_to_end.test.mjs` plays a whole game through
 the server, `tests/joins.test.mjs` holds the faults found between the parts, `tests/mend.test.mjs` and
