@@ -45,7 +45,7 @@ Check every argument yourself: the server only makes sure `args` is an object.
 | `ctx.writeOwn(rel, text)` | replaces a file the Director makes itself, only in `director/` |
 | `ctx.read()` | the state, to look at |
 | `ctx.change(fn)` | `fn(state)` changes it, then it is saved whole; a throw saves nothing. Do not nest, do not await inside |
-| `ctx.commit()` | the game's newest git commit, or null; commits that touch only `director/` are passed over |
+| `ctx.commit(arriving)` | which game this is: the newest git commit (commits that touch only `director/` are passed over), then `~` and a digest of what is not committed (`lib/changes.mjs`). Without git, a digest of the Godot project's files. `arriving`: proof files being handed in now |
 | `ctx.now()` | time as ISO text |
 
 Binary files: `fs.readFileSync(ctx.path(rel))`.
@@ -71,14 +71,18 @@ A mark also holds `commit` and `sameGame` (better than a low mark with the same 
 
 ## The contract of each tool
 
-**hand_in** `{ files: [rel], by }`
+**hand_in** `{ files: [rel], test_output, by }` (files, test_output or both)
+- `test_output` is the pasted text of a test run. It is written to `director/proof/` under a new name and read like
+  any test file. It is never a picture or a film.
+- A file from a folder with `.gdignore` or from `shots/`, and any `film.png`, is copied to `director/proof/` and the copy is the
+  proof, because filming again writes over it.
 - Refuse when `state.step` is null (say: call next_step).
 - Each file: `ctx.path`, a real file, not empty, modified after `state.opened[state.step]` (allow 2 seconds).
   `type = fileType(rel)` (records.mjs; `film.png`, the frame sheet of Remi Studio, is a film); refuse null. `sha256 = sha256(bytes)`.
 - A test file passes only with a line `All green: n, m checks` (n, m above 0) or `RESULT: PASS`, and no line that
   starts with `not ok`, `FAIL` or `RED`; else `failed: true`. Colour codes and UTF-16 are read.
 - After a low mark, a file made before that mark is refused.
-- Push `{ step: state.step, at, by, commit: ctx.commit(), failed, files }`. All files of one step go in ONE call,
+- Push `{ step: state.step, at, by, commit: ctx.commit(files), failed, files }`. All files of one step go in ONE call,
   because only the newest entry of a step counts. `by` is the name of whoever built it.
 
 **judge** `{}`

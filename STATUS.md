@@ -15,7 +15,10 @@
 
 ## Weak
 - Code cannot know who really judged, whether a yes was really said, or whether a picture shows this game.
-- A changed game is noticed only through a git commit or a changed proof file. Changes not committed go unseen.
+- A change that is not committed makes proof stale. Not seen: `.import` and `.uid` files (Godot writes them), films,
+  `.log` and `.jsonl` files, hidden files, and what `.gitignore` hides (without git: folders with `.gdignore`), `film.png`
+  and the `shots/` folder of the Godot project.
+- A new file in the game after `hand_in` (a saved screenshot, a new Comet design) makes the proof stale, so hand in last.
 - A film that comes out byte for byte the same after an unrelated change cannot be marked a second time.
 - The hero step asks for designs labelled A, B, C. Code does not check that the labels are there.
 - No mark asks "does it have the feeling". Only the plan step asks how the tool makes the feeling stronger.

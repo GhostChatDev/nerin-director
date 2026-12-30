@@ -3,8 +3,9 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { KINDS } from "../lib/plan.mjs";
 import { proofKey, sha256 } from "../lib/records.mjs";
-import { stepList } from "../lib/steps.mjs";
+import { fitted, special, stepList } from "../lib/steps.mjs";
 import check from "../tools/check_plan.mjs";
 import next from "../tools/next_step.mjs";
 import start from "../tools/start_game.mjs";
@@ -147,7 +148,40 @@ test("kinds of games and 3D change the step", () => {
   const get = (list, key) => list.find((r) => r.id === key);
   assert.ok(get(rows("duel", "2d"), "grayboxes").use.remi.join().includes("kind=duel"));
   assert.ok(get(rows("action", "3d"), "hero").use.comet.includes("make_3d"));
-  assert.ok(!get(rows("action", "3d"), "grayboxes").use.remi.join().includes("studio op=new"));
+  assert.ok(get(rows("action", "3d"), "grayboxes").use.remi.includes("studio op=new kind=adventure folder=godot"));
+});
+
+const STARTERS = { action: "side-action", adventure: "side-action", castle: "castle", duel: "duel", runner: "endless-run", "run-shoot": "run-shoot", rhythm: "jazz" };
+const boxes = (idea) => stepList({ idea: { ...IDEA, ...idea }, plan: null }).find((r) => r.id === "grayboxes");
+const made = (row) => row.use.remi.filter((u) => u.startsWith("studio op=new"));
+
+test("every kind in 2D and 3D starts exactly one game, from a kind Remi really has", () => {
+  assert.deepEqual(Object.keys(STARTERS), KINDS);
+  for (const kind of KINDS) {
+    assert.deepEqual(made(boxes({ kind, dimension: "2d" })), [`studio op=new kind=${STARTERS[kind]} folder=godot`], `${kind} 2d`);
+    const deep = boxes({ kind, dimension: "3d" });
+    assert.deepEqual(made(deep), ["studio op=new kind=adventure folder=godot"], `${kind} 3d`);
+    assert.ok(!deep.use.remi.some((u) => u.startsWith("scene op=new")), "no scene without a project");
+    assert.match(deep.what, /one 3D starter/, `${kind} 3d says so`);
+    assert.match(deep.what, /game\/data\.gd/, `${kind} 3d says what to change`);
+  }
+});
+
+test("3D says what to change for this kind of game", () => {
+  const all = KINDS.map((kind) => boxes({ kind, dimension: "3d" }).what);
+  assert.equal(new Set(all).size, KINDS.length);
+});
+
+test("a 2D adventure starts from castle when the words are about one, else from side-action", () => {
+  const starter = (words) => made(boxes({ kind: "adventure", dimension: "2d", ...words }))[0];
+  for (const words of [{ world: "an old castle" }, { world: "Dungeons under the sea" }, { jobs: ["opens new ways to explore"] }, { ending: "the top of the tower" }, { title: "The Maze of Moss" }]) {
+    assert.match(starter(words), /kind=castle /, JSON.stringify(words));
+  }
+  // "keeper" is not a keep, "carve" is not a cave
+  for (const words of [{}, { hero: "a lamp keeper", tool: "a carving knife" }]) assert.match(starter(words), /kind=side-action /, JSON.stringify(words));
+  assert.match(boxes({ kind: "adventure", dimension: "2d" }).what, /kind=castle/, "the other one is named");
+  assert.match(boxes({ kind: "adventure", dimension: "2d", world: "a castle" }).what, /kind=side-action/);
+  assert.match(made(boxes({ kind: "action", dimension: "2d", world: "a castle" }))[0], /kind=side-action /, "only an adventure chooses by words");
 });
 
 test("a new commit makes handed-in proof invalid", (t) => {
@@ -166,4 +200,31 @@ test("a later FAIL of the plan does not lose the rooms", (t) => {
   fs.writeFileSync(path.join(ctx.game, "director/GAME.md"), "# Broken\n");
   assert.match(check.run({}, ctx), /^FAIL/);
   assert.ok(stepList(ctx.read()).some((r) => r.id === "rooms-2-3"));
+});
+
+test("3D films with game op=strip: look op=move cannot film on Remi's 3D starter", () => {
+  for (const kind of KINDS) {
+    const idea = { ...IDEA, kind, dimension: "3d" };
+    const rows = [...stepList({ idea, plan: PLAN }), ...[special("fix"), ...Object.values(special("mend"))].map((r) => fitted(r, idea))];
+    for (const row of rows.filter((r) => r.use?.remi)) assert.ok(!row.use.remi.includes("look op=move"), `${kind} ${row.title || row.what}`);
+    for (const row of [boxes({ kind, dimension: "3d" }), fitted(special("mend").hits, idea)]) {
+      assert.ok(row.use.remi.includes("game op=start") && row.use.remi.includes("game op=strip"), row.what);
+      assert.match(row.what, /game op=strip do="tap jump" around=hero to=shots\/film\.png/);
+      assert.doesNotMatch(row.what, /look op=move makes/);
+    }
+  }
+  const flat = { ...IDEA, dimension: "2d" };
+  assert.equal(fitted(special("mend").hits, flat), special("mend").hits, "2D films with look op=move as before");
+});
+
+test("next_step mends a 3D game without look op=move too", (t) => {
+  const ctx = ctxFor(tmpGame(t));
+  start.run({ ...IDEA, ...PLAN, dimension: "3d" }, ctx);
+  check.run({}, ctx);
+  say(ctx, "yes, this plan", "yes", "plan");
+  step(ctx); handIn(ctx, ["film", "test"]); mark(ctx, { weight: 8, hits: 4 });
+  const out = step(ctx);
+  assert.match(out, /Mend the weakest/);
+  assert.match(out, /game op=strip/);
+  assert.doesNotMatch(out, /tools and ops:.*look op=move/);
 });

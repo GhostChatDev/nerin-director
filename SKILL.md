@@ -9,7 +9,8 @@ Run it from the game's folder. STUDIO is the folder this file is in; it may be r
 2. New game: ask the person who the hero is, what they use, the world, the feeling. Then
    `node STUDIO/studio.mjs start_game @idea.json` and `node STUDIO/studio.mjs check_plan`.
 3. Build the step with the other studios: Ghost Game Skills (how), Comet Kit (art, sound), Remi Studio (the game).
-4. Commit the game, make a picture or film, then `hand_in`. Look at it yourself first.
+4. Commit the game, make a picture or film, then `hand_in`. Look at it yourself first. For a test run you may
+   paste its text as `test_output`.
 5. `judge` writes a brief. Someone who did not build it reads it, looks, and gives the marks with `save_mark`.
    No second agent here? Then ask the person for the marks. Never mark your own work.
 6. Under 7: mend the weakest thing, film again. 7 or more: `next_step`.

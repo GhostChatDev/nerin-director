@@ -78,12 +78,12 @@ test("the log script goes into the Godot project in its subfolder, and its own h
   put(ctx, "godot/project.godot", "config_version=5\n");
   assert.match(numbers.run({}, ctx), /godot\/nerin\/player_log\.gd/);
   assert.ok(fs.existsSync(path.join(ctx.game, "godot/nerin/player_log.gd")));
-  assert.equal(ctx.commit(), null);
+  assert.match(ctx.commit(), /^~[0-9a-f]{64}$/, "without git, a digest of the project's files");
   const git = gitIn(path.join(ctx.game, "godot"));
   git("init", "-q");
   git("add", "project.godot");
   git("commit", "-qm", "one");
-  assert.ok(ctx.commit());
+  assert.match(ctx.commit(), /^\+[0-9a-f]{40}~[0-9a-f]{64}$/, "its own commit, and the log script that is not committed");
 });
 
 test("connect points the skills and Remi Studio at the Godot project inside the game", (t) => {
