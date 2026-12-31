@@ -5,8 +5,11 @@ import path from "node:path";
 import { test } from "node:test";
 import { commandsFor } from "../lib/commands.mjs";
 import { fitted, special, stepList } from "../lib/steps.mjs";
-import { reading } from "../tools/judge.mjs";
+import { fileType } from "../lib/records.mjs";
+import hand from "../tools/hand_in.mjs";
+import judge, { reading } from "../tools/judge.mjs";
 import { IDEA, ROOT, tmpGame } from "./helpers.mjs";
+import { atGrayboxes, put } from "./proofs.mjs";
 
 const roots = { director: ROOT, skills: ROOT, comet: ROOT, remi: ROOT };
 const two = { ...IDEA, style: "pixel art", dimension: "2d", kind: "action" };
@@ -50,4 +53,27 @@ test("a judge is told how to read a film that is a sheet of cells", () => {
 test("2D hero: the three designs and the hero in the running game are both shown", () => {
   assert.match(row("hero").what, /all three designs/);
   assert.match(row("hero").what, /running game/);
+});
+
+test("a long fight takes more than one sheet: film-1.png and film-2.png are films too, and kept like film.png", (t) => {
+  for (const name of ["film.png", "a/film-1.png", "shots/film-12.png"]) assert.equal(fileType(name), "film", name);
+  for (const name of ["myfilm.png", "film-.png", "a/film-1/room.png", "film-123.png"]) assert.equal(fileType(name), "picture", name);
+  const ctx = atGrayboxes(t);
+  hand.run({ files: [put(ctx, "godot/film-1.png", "one"), put(ctx, "godot/film-2.png", "two")], test_output: "All green: 3, 41 checks, 2 s", by: "b" }, ctx);
+  const files = ctx.read().proof.at(-1).files;
+  assert.deepEqual(files.map((f) => f.type), ["film", "film", "test"]);
+  assert.ok(files.every((f) => f.path.startsWith("director/proof/")));
+});
+
+test("new proof takes the judge's old copies away, also when it does not count, and nothing else", (t) => {
+  const ctx = atGrayboxes(t);
+  const files = () => [put(ctx, "godot/shots/film.png", `${Math.random()}`)];
+  hand.run({ files: files(), test_output: "All green: 3, 41 checks, 2 s", by: "b" }, ctx);
+  judge.run({}, ctx);
+  const old = ctx.path("director/judge-view/grayboxes-film-1.png");
+  const others = ["director/judge-view/hero-picture-1.png", "director/judge-view/grayboxes-notes.txt"].map((f) => ctx.path(put(ctx, f, "mine")));
+  assert.ok(fs.existsSync(old));
+  hand.run({ files: files(), test_output: "RED: 1 of 3", by: "b" }, ctx);
+  assert.ok(!fs.existsSync(old), "a judge would mark the pictures of yesterday");
+  assert.ok(others.every((f) => fs.existsSync(f)));
 });

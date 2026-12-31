@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ignored } from "../lib/changes.mjs";
 import { line } from "../lib/plan.mjs";
-import { fileType, PASS_MARK, sha256, weakest } from "../lib/records.mjs";
+import { fileType, PASS_MARK, sha256, SHEET, weakest } from "../lib/records.mjs";
 import { stepList } from "../lib/steps.mjs";
 
 const OWN = /^director\/(game|rooms|road|person|lessons|state[^/]*|board)\.(md|json|html)$/i;
@@ -75,12 +75,22 @@ const keep = (ctx, step, text) => fresh(ctx, step, ".txt", (rel) => {
 // Filming again writes over the last film. So what comes from a folder that is not part of the game (film frames,
 // shots) or is a film.png is kept as a copy in the records, and the copy is the proof.
 function safe(ctx, step, file) {
-  if (!ignored(ctx.game, file.path) && !/(^|\/)(shots\/|film\.png$)/i.test(file.path)) return file;
+  if (!ignored(ctx.game, file.path) && !/(^|\/)shots\//i.test(file.path) && !SHEET.test(file.path)) return file;
   const rel = fresh(ctx, step, `/${path.posix.basename(file.path)}`, (to) => {
     fs.mkdirSync(path.dirname(ctx.path(to)), { recursive: true });
     fs.copyFileSync(ctx.path(file.path), ctx.path(to), fs.constants.COPYFILE_EXCL);
   });
   return { ...file, path: rel };
+}
+
+// New proof makes the judge's copies of the old one wrong. They go, so that nobody marks pictures of yesterday.
+function forget(ctx, step) {
+  const old = "director/judge-view";
+  let names = [];
+  try { names = fs.readdirSync(ctx.path(old)); } catch { /* never judged */ }
+  for (const name of names) {
+    if (name.startsWith(`${step}-`) && /^(picture|film)-\d+\.\w+$/.test(name.slice(step.length + 1))) fs.rmSync(ctx.path(`${old}/${name}`), { force: true });
+  }
 }
 
 export default {
@@ -114,6 +124,7 @@ export default {
       if (pasted !== undefined) got.push(look(ctx, keep(ctx, state.step, pasted), since, mended));
       const failed = got.some((g) => g.failed);
       state.proof.push({ step: state.step, at: ctx.now(), by, commit: ctx.commit(got.map((g) => g.file)), failed, files: got.map((g) => safe(ctx, state.step, g.file)) });
+      forget(ctx, state.step);
       const kept = `Kept ${got.length} file(s) for the step ${state.step}.`;
       if (failed) return `${kept}\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again.`;
       return `${kept}\nA changed file or a new commit makes this proof invalid. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
