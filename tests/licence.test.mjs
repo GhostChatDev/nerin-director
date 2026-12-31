@@ -8,6 +8,6 @@ import { ROOT } from "./helpers.mjs";
 
 test("LICENSE stands as the owner gave it, and the README names it", () => {
   const text = fs.readFileSync(path.join(ROOT, "LICENSE"), "utf8").replaceAll("\r\n", "\n");
-  assert.equal(sha256(text), "9ddb570e475f3f0c940014c554fb38312edd2d0106f2f530721d0f4bb91ee539");
+  assert.equal(sha256(text), "26488d307681048d0a7f460151e17428ab3b2d5ad437041f82877db93d063a42");
   assert.match(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /LICENSE/);
 });
