@@ -157,6 +157,12 @@ test("start_game takes a list written as one line, minutes with a word, and othe
   for (const [kind, as] of [["Endless Runner", "runner"], ["metroidvania", "castle"], ["platformer", "action"], ["run and gun", "run-shoot"], ["fighting", "duel"]]) assert.equal(planned(t, { kind }).read().idea.kind, as);
 });
 
+test("start_game asks only for what is empty", (t) => {
+  const ctx = ctxFor(tmpGame(t));
+  assert.match(start.run({ ...IDEA, ...PLAN, boss: undefined }, ctx), /still empty \(boss\)/);
+  assert.match(start.run({ boss: "the bell diver" }, ctx), /Nothing is empty/);
+});
+
 // ---- the page ----
 
 const page = (more) => ({ ...starter({ title: "Lamp Road" }, "build"), line: "Pull the lamps of a windy town back to their hooks.", about: "a".repeat(130), controls: { keys: "arrows walk, Z jump", touch: "round buttons" }, credits: ["A maker"], ...more });

@@ -61,7 +61,8 @@ export default {
       state.written[rel] = sha256(text);
       return `Wrote ${rel}.`;
     }));
-    const open = road ? "jobs, foes (things in the way), ending (what ends a run), pieces, stages" : "jobs, foes, boss, ending, rooms";
-    return [...said, `Fill what is still empty (${open}) with the person, then call check_plan.`].join("\n");
+    const wants = road ? { jobs: "jobs", foes: "foes (things in the way)", ending: "ending (what ends a run)", pieces: "pieces", stages: "stages" } : { jobs: "jobs", foes: "foes", boss: "boss", ending: "ending", rooms: "rooms" };
+    const open = Object.keys(wants).filter((k) => !idea[k]?.length).map((k) => wants[k]);
+    return [...said, open.length ? `Fill what is still empty (${open.join(", ")}) with the person, then call check_plan.` : "Nothing is empty. Call check_plan."].join("\n");
   },
 };

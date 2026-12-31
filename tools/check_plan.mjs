@@ -57,6 +57,6 @@ export default {
       state.plan = { passedAt: state.plan?.hash === hash ? state.plan.passedAt : ctx.now(), hash, rooms: (runner ? plan.pieces : plan.rooms).length, ...(runner && { road: true }) }; });
     if (found.length) return ["FAIL", ...found.map((p) => `- ${p}`)].join("\n");
     const also = among(ALSO, plan);
-    return `PASS\nThe plan has what code can check. Code cannot tell if it is fun, or know every name that is taken. Show the ${runner ? "road pieces and speed stages" : "table of rooms"} to the person and ask. Keep their own answer with person_says (about: plan), then call next_step.${also.length ? `\n${also.map((w) => `"${w}"`).join(", ")}: known from another game, and an ordinary name too. Ask whether theirs is somebody else.` : ""}`;
+    return `PASS\nThe plan has what code can check. Code cannot tell if it is fun, or know every name that is taken. Show the ${runner ? "road pieces and speed stages" : "table of rooms"} (${planFile(runner)}) to the person and ask. Keep their own answer with person_says (about: plan), then call next_step.${also.length ? `\n${also.map((w) => `"${w}"`).join(", ")}: known from another game, and an ordinary name too. Ask whether theirs is somebody else.` : ""}`;
   },
 };
