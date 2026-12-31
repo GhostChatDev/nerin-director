@@ -11,6 +11,8 @@
 - The owner's page: director/board.html. A play log script for Godot 4.
 - An endless runner plans road pieces, speed stages and what ends a run (director/ROAD.md), and is marked for feeling.
 - In 3D and in a runner, every picture and film is of the run, past the title screen.
+- New rooms and the boss are filmed where they are, by a robot that plays them, and it has to get through every room.
+- The sound step waits for a person who listened. Films stay out of git, and old tries go from the disk.
 - The last step gets the page for itch.io or the web ready (docs/publishing.md). phone.mjs starts the web build once.
   trailer.mjs cuts films of the game into a short trailer on the beat of its music, with ffmpeg only (docs/trailers.md).
 
@@ -46,7 +48,8 @@ Not proven:
 - Whether a game is good. No judge looked; the marks were made up and say so.
 - No real person, phone, Mac, Ghost Code task or AI app. A test script did the maker's work, not a model.
 - Only the kinds action (2D) and adventure (3D). Runner, castle, duel, run-shoot and rhythm were not walked.
-- The boss step's film is still the hero's own move unless the maker takes a strip at the boss: it is only said.
+- The robot that goes through every room is a machine: it shows that a room can be finished, not that it is fair or fun.
+  It was tried in all six starters the Director uses and in a copy of a game with four rooms and a boss. Not in a runner.
 - Over MCP past step five.
 - The walk needs Godot's web export template. Without it the two terminal walks are skipped.
 

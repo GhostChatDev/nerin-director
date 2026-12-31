@@ -6,6 +6,8 @@ import { latestProof, markFor, MARKS, openComplaint, PASS_MARK, proofProblem, sa
 import { fitted, special, stepList, STUDIOS } from "../lib/steps.mjs";
 import { planHash } from "./check_plan.mjs";
 import { readRoad } from "../lib/road.mjs";
+import { putRobot, wentThrough } from "../lib/robot.mjs";
+import { forget } from "../lib/tidy.mjs";
 
 // What is still missing for a step, from the records. Empty: the step is done.
 function lacks(ctx, state, row) {
@@ -23,10 +25,15 @@ function lacks(ctx, state, row) {
   else if (want.length) out.push(`proof (${want.join(", ")}) with hand_in`);
   else if (!proof) out.push("proof with hand_in");
   if (out.length) return out;
+  // The robot is in the game: then its own test has to be in what was handed in.
+  if (row.id === "robot-test" && state.robot && !proof.files.some((f) => f.type === "test" && wentThrough(ctx.readText(f.path) ?? ""))) {
+    out.push("the robot's way through every room: hand in what test op=run words=every_room says too (tests/test_every_room.gd, all green), together with the whole test run");
+  }
   const low = row.marks && weakest(markFor(state, row.id, proof), row.marks);
   if (row.marks && !low) out.push(`a mark for ${row.marks.join(", ")} from a judge who did not build it (judge, then save_mark)`);
   else if (low && low.value < PASS_MARK) out.push(`a mark of ${PASS_MARK} or more: mend it, hand in new proof, have it judged again`);
-  if (row.yes && !saidYes(state, row.id, proof.at)) out.push("the person's yes: show them the proof and ask, then person_says with their own words");
+  if (row.yes && !saidYes(state, row.id, proof.at)) out.push(row.id === "sound" ? "the person's yes: let them listen to the film with the sound on, ask whether they heard every hit, step and warning and the music, then person_says with their own words"
+    : "the person's yes: show them the proof and ask, then person_says with their own words");
   return out;
 }
 
@@ -72,8 +79,9 @@ export default {
       const open = (row, list, missingNow) => {
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
+        const robot = putRobot(ctx, state, row);
         const commands = ctx.terminal ? `\n${commandsFor(row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style, stages: readRoad(ctx.readText("director/ROAD.md") ?? "").stages })}` : "";
-        return text(row, list, missingNow) + commands;
+        return text(row, list, missingNow) + robot + commands;
       };
       const list = stepList(state);
       // A complaint comes first. It is closed by proof handed in after it.
@@ -90,7 +98,7 @@ export default {
         if (state.done.some((d) => d.id === row.id)) continue;
         // idea and plan are passed by code alone, the others only after their step was opened
         const missingNow = lacks(ctx, state, row);
-        if (!missingNow.length) state.done.push({ id: row.id, at: ctx.now() });
+        if (!missingNow.length) { state.done.push({ id: row.id, at: ctx.now() }); forget(ctx, row.id); }
         else return open(mending(ctx, state, row), list, missingNow);
       }
       state.step = null;

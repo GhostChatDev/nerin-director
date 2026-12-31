@@ -49,12 +49,17 @@ end 80 to 90, all SIMULATED).
    at its start. The tests in Godot itself saw nothing; only starting the web build showed it. Now it uses plain chance, and the
    last step starts the newest web build once more.
 
-## Known in the Director, not mended
-- The boss step still prints a film of the hero's combo; only a note says to film the boss instead.
-- The sound step asks that somebody heard every sound, but nothing asks for that yes.
-- The robot step prints Remi Studio's `test playtest`, which knows only the first room. This game brought a robot of its
-  own for the others.
-- Every film handed in is copied into the records. With the records in git, this small game's folder grew to 220 MB.
+## Mended after the game was finished (tests/four_faults.test.mjs)
+- The boss step filmed the hero's own combo. Now the Director's robot goes into the room and plays it, and that is filmed:
+  in a copy of this game the sheet shows the Ragmother's warning, the block and the answer. Also for every new room.
+- The sound step passed with nobody listening. Now it waits for the person's yes after the film, and a film without a
+  sound track is told at once.
+- The robot knew only the first room. Now the Director puts `tests/test_every_room.gd` into the game, and the robot step
+  passes only when it got through every room of the plan. In the copy: four rooms, 11 seconds, all won. Asked of the
+  game: `enter_room(n)`, and hands of its own (`tests/bot_4.gd`) where a room needs them.
+- Films filled the folder. Of all tries of a step the first and the newest film stay, and git leaves films out
+  (`director/.gitignore`). A copy of this game's records went from 247 to 117 MB on the disk, and from 234 to 1.5 MB in git.
+  What git holds already stays in it. A film is then only on your own disk.
 
 ## Found in other studios, not changed there
 - Remi Studio has no LICENSE file, and its kit goes into every game made with it. Its owner should choose one.

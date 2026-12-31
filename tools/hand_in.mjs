@@ -4,6 +4,7 @@ import { ignored } from "../lib/changes.mjs";
 import { line } from "../lib/plan.mjs";
 import { fileType, PASS_MARK, sha256, SHEET, weakest } from "../lib/records.mjs";
 import { stepList } from "../lib/steps.mjs";
+import { dropOld, forget, keepOut } from "../lib/tidy.mjs";
 
 const OWN = /^director\/(game|rooms|road|person|lessons|state[^/]*|board)\.(md|json|html)$/i;
 const MOST = 200 * 1024 * 1024;
@@ -83,15 +84,12 @@ function safe(ctx, step, file) {
   return { ...file, path: rel };
 }
 
-// New proof makes the judge's copies of the old one wrong. They go, so that nobody marks pictures of yesterday.
-function forget(ctx, step) {
-  const old = "director/judge-view";
-  let names = [];
-  try { names = fs.readdirSync(ctx.path(old)); } catch { /* never judged */ }
-  for (const name of names) {
-    if (name.startsWith(`${step}-`) && /^(picture|film)-\d+\.\w+$/.test(name.slice(step.length + 1))) fs.rmSync(ctx.path(`${old}/${name}`), { force: true });
-  }
-}
+// A film can only be heard when it holds a sound track. How each kind of file names one.
+const SOUND = { mp4: "soun", mov: "soun", webm: "A_", ogv: "vorbis", avi: "auds" };
+const silent = (ctx, file) => {
+  const word = SOUND[file.path.split(".").pop().toLowerCase()];
+  return !word || !fs.readFileSync(ctx.path(file.path)).includes(word);
+};
 
 export default {
   name: "hand_in",
@@ -124,10 +122,14 @@ export default {
       if (pasted !== undefined) got.push(look(ctx, keep(ctx, state.step, pasted), since, mended));
       const failed = got.some((g) => g.failed);
       state.proof.push({ step: state.step, at: ctx.now(), by, commit: ctx.commit(got.map((g) => g.file)), failed, files: got.map((g) => safe(ctx, state.step, g.file)) });
-      forget(ctx, state.step);
+      forget(ctx, state.step); // so that nobody marks pictures of yesterday
+      dropOld(ctx, state, state.step);
+      keepOut(ctx, state);
+      const films = state.proof.at(-1).files.filter((f) => f.type === "film");
+      const mute = state.step === "sound" && films.length && films.every((f) => silent(ctx, f)) ? "\nThere is no sound in this film. Hand in one that can be heard (look op=movie, needs ffmpeg)." : "";
       const kept = `Kept ${got.length} file(s) for the step ${state.step}.`;
       if (failed) return `${kept}\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again.`;
-      return `${kept}\nA changed file or a new commit makes this proof invalid. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
+      return `${kept}${mute}\nA changed file or a new commit makes this proof invalid. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
     });
   },
 };

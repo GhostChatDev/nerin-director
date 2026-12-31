@@ -65,6 +65,13 @@ const stage = (game) => engine(game, "-s", "kit/stage/tools/stage.gd", "--", "pl
 // The blade sound Comet Kit made. Not in a test run without a screen: a sound still playing at its end is counted as a leak.
 const ring = (game, rel, after, when) => edit(game, rel, after, `${after}\tif ${when}DisplayServer.get_name() != "headless":\n\t\tvar ring := AudioStreamPlayer.new()      # this game's own blade sound (Comet Kit)\n\t\tring.stream = load("res://sound/sword.wav")\n\t\tring.finished.connect(ring.queue_free)\n\t\tadd_child(ring)\n\t\tring.play()\n`);
 
+// What the rooms step asks for: the game starts room n. This tiny game is one place, so a later room begins further on in it.
+const ENTER = {
+  "2d": ["func _go_on() -> void:\n", "func enter_room(n: int) -> void:\n\tmode = Mode.LOST\n\tstart()\n\tif n > 1:\n\t\troom.hero.place(room.map.spawn(str(n - 1)))\n\n\n"],
+  "3d": ["func _physics_process(delta: float) -> void:\n", "func enter_room(n: int) -> void:\n\tmode = \"lost\"\n\tstart()\n\tif n > 1:\n\t\thero.position = land.spots[str(n - 1)][0] + Vector3(0, 0.1, 0)\n\n\n"],
+};
+const enterable = (game, dimension) => edit(game, "game/main.gd", ENTER[dimension][0], ENTER[dimension][1] + ENTER[dimension][0]);
+
 const CHANGES = {
   "2d": {
     hero(g) { // the picked design, painted by hand: Remi's 2D hero is drawn by code
@@ -80,6 +87,7 @@ const CHANGES = {
     },
     look(g) { edit(g, "game/place.gd", /"air": \[[^\]]*\]/, '"air": ["#070a1c", "#101638", "#1b2456", "#283478", "#3b4c92", "#5468a8", "#7484b8", "#a4a8c4", "#dccca8", "#fff0b8"]'); stage(g); },
     "rooms-2"(g) { // one more stretch of ledge in the room
+      enterable(g, "2d");
       edit(g, "game/data.gd", '"#..........------.....................................#....#",', '"#..........------...........------....................#....#",');
       stage(g);
     },
@@ -98,7 +106,7 @@ const CHANGES = {
       ring(g, "game/hero.gd", "func _begin(n: int) -> void:\n", "");
     },
     look(g) { edit(g, "game/data.gd", '"grass": Color("#86c765")', '"grass": Color("#6fae7a")'); },
-    "rooms-2"(g) { edit(g, "game/data.gd", '"..........o.............",', '"..........o......L......",'); },
+    "rooms-2"(g) { enterable(g, "3d"); edit(g, "game/data.gd", '"..........o.............",', '"..........o......L......",'); },
     boss(g) { edit(g, "game/data.gd", '"..H..f...2...B.....C....",', '"..H..f...2...B..f..C....",'); },
     sound(g) { edit(g, "game/data.gd", 'const MUSIC: String = "town"', 'const MUSIC: String = ""'); },
   },

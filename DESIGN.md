@@ -14,7 +14,9 @@ Node 22 standard library only. No AI call, no network. Writes only inside the `-
 | `lib/plan.mjs` | the questions, GAME.md and ROOMS.md |
 | `lib/road.mjs` | a runner's ROAD.md: road pieces and speed stages, and their checks |
 | `lib/board.mjs` `lib/board_page.mjs` `lib/own.mjs` | the owner's page; files replaced only while unedited |
-| `tools/*.mjs` | the ten tools |
+| `lib/robot.mjs` `robot/*.gd` | the robot next_step puts into the game: it enters a room (`enter_room(n)`), plays it to film it, and tests every room |
+| `lib/tidy.mjs` | what of the films stays on the disk and in git |
+| `tools/*.mjs` | the eleven tools |
 | `player_log.gd` | the play log script for a Godot 4 game |
 | `connect.mjs` `lib/connect_apps.mjs` `lib/connect_get.mjs` | puts the four studios into an app's settings |
 | `lib/update.mjs` | `connect.mjs update`: fast forward only, a clean folder on its own branch, nothing removed |
@@ -77,7 +79,9 @@ A mark also holds `commit` and `sameGame` (better than a low mark with the same 
 - `test_output` is the pasted text of a test run. It is written to `director/proof/` under a new name and read like
   any test file. It is never a picture or a film.
 - A file from a folder with `.gdignore` or from `shots/`, and any `film.png`, is copied to `director/proof/` and the copy is the
-  proof, because filming again writes over it.
+  proof, because filming again writes over it. Of one step the first and the newest copy stay (`dropOld`); the records keep every
+  fingerprint. `director/.gitignore` keeps copies, `judge-view/` and `page/` out of git, unless the person has one of their own.
+- In the sound step a film without a sound track is said. The step then waits for the person's yes.
 - Refuse when `state.step` is null (say: call next_step).
 - Each file: `ctx.path`, a real file, not empty, modified after `state.opened[state.step]` (allow 2 seconds).
   `type = fileType(rel)` (records.mjs; `film.png`, the frame sheet of Remi Studio, is a film); refuse null. `sha256 = sha256(bytes)`.
