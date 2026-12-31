@@ -15,6 +15,7 @@ Node 22 standard library only. No AI call, no network. Writes only inside the `-
 | `lib/road.mjs` | a runner's ROAD.md: road pieces and speed stages, and their checks |
 | `lib/board.mjs` `lib/board_page.mjs` `lib/own.mjs` | the owner's page; files replaced only while unedited |
 | `lib/robot.mjs` `robot/*.gd` | the robot next_step puts into the game: it enters a room (`enter_room(n)`), plays it to film it, and tests every room |
+| `docs/index.html` `docs/page/` | the public page, for GitHub Pages from the folder `docs`; loads nothing from other places (`docs/page/NOTICE.md`) |
 | `lib/tidy.mjs` | what of the films stays on the disk and in git |
 | `tools/*.mjs` | the eleven tools |
 | `player_log.gd` | the play log script for a Godot 4 game |

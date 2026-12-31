@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nerin Director</title>
+<meta name="description" content="An add-on for AI coding apps. Nerin leads the making of your game, one step at a time.">
+<meta property="og:title" content="Nerin Director">
+<meta property="og:description" content="Nerin leads the making of your game, one step at a time.">
+<meta property="og:image" content="https://ghostchatdev.github.io/nerin-director/page/img/cover.webp">
+<link rel="icon" href="page/img/face-calm.webp">
+<style>
+@font-face{font-family:Nunito;src:url(page/fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+@font-face{font-family:Grandstander;src:url(page/fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;
+--sun:light-dark(#ffcb33,#0d4650);--on-sun:light-dark(#14304a,#f3fbfa);--ink:light-dark(#14304a,#e9f5f4);--paper:light-dark(#ffffff,#0a2a33);
+--river:light-dark(#12707a,#13707b);--deep:light-dark(#0c525b,#073a43);--ice:light-dark(#dff3f2,#123e47);--card:light-dark(#ffffff,#103640);--line:light-dark(#14304a,#5fb9b8);
+--go:light-dark(#14304a,#ffcb33);--on-go:light-dark(#ffffff,#14304a);--mend:light-dark(#c23a22,#ff9d86);--good:light-dark(#0f6d5c,#7fe0c8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.slate b,.mark{font-family:Grandstander,Nunito,system-ui,sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(38px,5vw,60px)}h2{font-size:clamp(30px,3.6vw,44px)}h3{font-size:21px;line-height:1.2}
+p{margin:0;max-width:66ch}a{color:inherit}
+.in{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,4vw,40px)}
+button,.btn{font:800 17px/1.2 Nunito,system-ui,sans-serif;min-height:48px;padding:12px 20px;border-radius:12px;border:2px solid var(--go);background:var(--go);color:var(--on-go);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.btn:hover{filter:brightness(1.12)}
+button.soft,.btn.soft{background:transparent;color:inherit;border-color:currentColor}
+:focus-visible{outline:3px solid var(--mend);outline-offset:3px}
+
+.hero{background:var(--sun);color:var(--on-sun);position:relative;overflow:clip}
+.hero .in{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1fr);column-gap:8px;position:relative;z-index:1;padding-top:clamp(20px,3vw,40px)}
+.moon{position:absolute;width:min(52vw,640px);aspect-ratio:1;border-radius:50%;background:light-dark(#ffe28a,#17616b);left:-4vw;top:56px}
+.her{align-self:end;grid-row:1/3;position:relative;height:clamp(520px,54vw,720px)}
+.her img{position:absolute;bottom:14px;left:50%;height:calc(100% - 14px);width:auto;transform:translateX(-50%);opacity:0;transition:opacity .18s}
+.her img.on{opacity:1}
+.head{display:grid;gap:14px;align-content:start;padding-bottom:20px}
+.head p{font-size:19px;max-width:46ch}.head .btn{justify-self:start}
+.now{align-self:start;padding-bottom:clamp(70px,8vw,110px);display:grid;gap:12px}
+.say{background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:18px;padding:12px 18px;font-weight:800;position:relative;min-height:56px;display:flex;align-items:center;font-size:18px;line-height:1.3}
+.say::before{content:"";position:absolute;left:-13px;top:18px;width:20px;height:20px;background:var(--card);border:3px solid var(--line);border-width:0 0 3px 3px;transform:rotate(45deg)}
+.slate{background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:14px;overflow:clip}
+.clap{height:34px;background:repeating-linear-gradient(115deg,#14304a 0 34px,#fff 34px 68px);border-bottom:3px solid var(--line);transform-origin:0 100%}
+.clap.hit{animation:clap .34s ease-in}
+@keyframes clap{0%{transform:rotate(-9deg)}70%{transform:rotate(0)}85%{transform:rotate(-2deg)}}
+.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.82fr);gap:16px;padding:16px 16px 10px}
+.body img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;background:var(--ice)}
+.slate figcaption{font-size:14px;margin-top:4px}
+.slate b{font-size:26px;display:block}
+.slate small{font-size:15px;display:block;margin-bottom:4px}
+.slate p{margin-top:8px;font-size:16px}
+.mark{font-size:20px;margin-top:4px;min-height:22px}
+.mark.low{color:var(--mend)}.mark.ok{color:var(--good)}
+.act{display:flex;flex-wrap:wrap;gap:10px;padding:0 16px 16px}
+.water{position:absolute;inset:auto 0 0 0;height:88px;background:var(--river);z-index:0}
+.water::before{content:"";position:absolute;inset:-22px 0 auto;height:23px;background:radial-gradient(circle at 24px 28px,transparent 27px,var(--river) 28px) 0 0/48px 23px}
+
+.way{background:var(--river);color:#fff;padding-block:clamp(40px,6vw,76px)}
+.way h2+p,.rules h2+p,.game h2+p{margin-top:12px;font-size:18px}
+.parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 26px;margin-top:30px;align-items:start}
+.parts h3{padding-bottom:12px;color:#ffcb33;font-size:24px}
+ol{list-style:none;margin:0;padding:0;position:relative}
+ol::before{content:"";position:absolute;left:20px;top:22px;bottom:34px;width:4px;background:#ffcb33}
+ol button{width:100%;min-height:44px;background:none;border:0;border-radius:14px;color:#fff;text-align:start;display:grid;grid-template-columns:42px minmax(0,1fr);gap:2px 14px;align-items:center;justify-content:stretch;padding:6px 10px 6px 1px;position:relative}
+ol i{font:800 18px/1 Grandstander,Nunito,sans-serif;width:42px;height:42px;border-radius:50%;border:4px solid #ffcb33;background:var(--deep);display:grid;place-items:center;grid-row:1/3}
+ol button b{font-size:18px;line-height:1.2;align-self:end}ol button span{font-weight:600;font-size:15px;line-height:1.3;align-self:start}
+ol button.done i{background:#ffcb33;color:#14304a}
+ol button[aria-current]{background:var(--deep)}ol button[aria-current] i{background:#fff;color:#14304a}
+
+.rules{padding-block:clamp(44px,6vw,84px)}
+.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 40px;margin-top:30px}
+.four div{display:grid;grid-template-columns:136px minmax(0,1fr);gap:20px;align-items:center}
+.four img{width:136px;height:136px;border-radius:50%;background:var(--ice);object-fit:cover}
+.four p{margin-top:6px}
+
+.game{background:var(--ice);padding-block:clamp(44px,6vw,84px)}
+.show{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;margin-top:28px}
+video{width:100%;aspect-ratio:16/9;border-radius:14px;border:3px solid var(--line);display:block;background:#160d2c}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{margin:0}figure img{width:100%;border-radius:10px;display:block;aspect-ratio:16/9;object-fit:cover}figcaption{font-size:15px;margin-top:6px;font-weight:600}
+.bars{margin-top:22px;display:grid;gap:10px}
+.bars div{display:grid;grid-template-columns:9.2em minmax(0,1fr) 4.8em;gap:10px;align-items:center;font-size:16px}.bars b{white-space:nowrap}
+.bars i{height:14px;border-radius:7px;display:block;background:linear-gradient(90deg,var(--river) var(--a),#ffcb33 0 var(--b),light-dark(#b9dcdb,#0a2a33) 0)}
+.her-word{display:flex;gap:14px;align-items:center;margin-top:20px;font-size:18px;line-height:1.3}.her-word img{width:76px;height:76px;border-radius:50%;background:var(--paper);flex:none}
+.note{font-size:15px;margin-top:14px}
+
+.team{background:var(--ice);padding-block:clamp(44px,6vw,84px)}
+.team dl{margin:26px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.team dl div{padding:18px 20px 22px;border-top:8px solid var(--river)}
+.team dl div:first-child{border-color:#ffcb33;background:var(--paper)}
+dt{font:800 21px/1.2 Grandstander,Nunito,sans-serif}dd{margin:6px 0 0}
+
+.start{background:var(--sun);color:var(--on-sun);padding-block:clamp(44px,6vw,84px)}
+.start .in{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:40px;align-items:center}
+.cmd{margin-top:18px;display:grid;gap:6px}
+.cmd label{font-weight:800}
+.cmd div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+pre{margin:0;overflow-x:auto;background:#14304a;color:#fff;border-radius:12px;padding:14px 16px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.cmd pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd button{align-self:start}
+.start aside{background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:18px;padding:22px}
+.start{overflow:clip}.start aside{position:relative;margin-top:300px;isolation:isolate;border-color:transparent;background:none}.start aside img{position:absolute;height:560px;bottom:calc(100% - 250px);left:50%;transform:translateX(-56%);z-index:0}.start aside>:not(img){position:relative;z-index:2}.start aside::before{content:"";position:absolute;inset:-3px;background:var(--card);border:3px solid var(--line);border-radius:18px;z-index:1}
+summary{font-weight:800;min-height:44px;display:none;align-items:center;cursor:pointer;text-decoration:underline}.small{display:none!important}.pair{flex-wrap:wrap;gap:10px;margin-top:16px}
+.start aside ul{margin:10px 0 0;padding-inline-start:1.1em;display:grid;gap:8px}
+footer{background:var(--deep);color:#fff;padding-block:28px}
+footer .in{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center}
+footer img{object-fit:cover;width:56px;height:56px;border-radius:50%;background:#dff3f2}
+
+@media(max-width:1000px){.parts{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}.team dl{grid-template-columns:repeat(2,minmax(0,1fr))}.body{grid-template-columns:1fr}.body figure{order:-1}}
+@media(max-width:760px){
+.hero .in{grid-template-columns:minmax(0,1fr)}
+.head{padding-bottom:0}.her{grid-row:auto;height:250px;margin-top:10px;overflow:clip;overflow-clip-margin:0}
+.her img{height:480px;bottom:auto;top:0;left:0;transform:none}
+.moon{width:300px;left:-60px;top:250px}.water{height:44px}
+.now{position:relative;margin-top:-4px;padding-bottom:52px}.way{padding-top:14px}
+.say{position:absolute;left:55%;right:0;bottom:100%;margin-bottom:22px;padding:10px 12px;font-size:16px;min-height:0}
+.small{display:flex!important}summary{display:flex;margin-top:8px}.show,.start .in,.four{grid-template-columns:minmax(0,1fr)}
+.four div{grid-template-columns:84px minmax(0,1fr)}.four img{width:84px;height:84px}
+.body{gap:12px;padding:12px 14px}.body img{aspect-ratio:auto;height:118px}.act{padding:0 14px 14px}.bars div{grid-template-columns:7em minmax(0,1fr) 4.8em}}
+@media(min-width:521px) and (max-width:760px){.body{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}.body figure{order:0}.body img{height:auto;aspect-ratio:16/9}.say{left:290px;right:auto}}
+@media(max-width:480px){.parts{gap:22px 10px}.parts h3{font-size:20px}ol button span{display:none}ol button b{font-size:16px;grid-row:1/3;align-self:center}ol button{column-gap:10px;padding-right:4px}.team dl div{padding:14px 12px 16px}.team dd{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section class="hero" id="top">
+  <div class="moon"></div><div class="water"></div>
+  <div class="in">
+    <div class="head">
+      <h1>Nerin Director</h1>
+      <p>An add-on for AI coding apps like Claude Code and Cursor. Nerin leads the making of your game. Three more studios help your AI draw, build and learn. You decide.</p>
+      <a class="btn soft" href="#start">How to start</a>
+    </div>
+    <div class="her" id="her">
+      <img src="page/img/nerin-point.webp" data-p="point" class="on" alt="Nerin, a girl with silver hair, a long teal coat and yellow boots, points at the step to do now">
+      <img src="page/img/nerin-strict.webp" data-p="strict" alt=""><img src="page/img/nerin-think.webp" data-p="think" alt=""><img src="page/img/nerin-stand.webp" data-p="stand" alt="">
+    </div>
+    <div class="now">
+      <div class="say" id="say" aria-live="polite">Try me. Do what the slate says.</div>
+      <div class="slate">
+        <div class="clap" id="clap"></div>
+        <div class="body">
+          <div><small id="num">Step 1 of 13</small><b id="name">Say the idea</b><p id="what"></p><div class="mark" id="mark"></div></div>
+          <figure><img id="pic" src="page/img/cover.webp" alt=""><figcaption>Example: Ilka and the Torn Sky</figcaption></figure>
+        </div>
+        <div class="act"><button id="go" type="button">Tell her the idea</button><button id="again" class="soft" type="button" hidden>Start again</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="way" id="steps"><div class="in">
+  <h2>Thirteen steps, and only one at a time</h2>
+  <p>Pick a step to put it on her slate. Bigger games get more room steps, endless runners get pieces of road instead.</p>
+  <div class="parts" id="list"></div>
+</div></section>
+
+<section class="team"><div class="in">
+  <h2>Four studios, one lead</h2>
+  <dl>
+    <div><dt>Nerin Director</dt><dd>Says what comes next, asks for proof, keeps your words.</dd></div>
+    <div><dt>Remi Studio</dt><dd>Makes the game itself in Godot, films it and tests it.</dd></div>
+    <div><dt>Comet Kit</dt><dd>Makes the pictures, the 3D things and the sounds.</dd></div>
+    <div><dt>Ghost Game Skills</dt><dd>Teaches the AI how good games are made.</dd></div>
+  </dl>
+</div></section>
+
+<section class="rules"><div class="in">
+  <h2>What she does not let through</h2>
+  <p>An AI likes to say “done”. Nerin wants to see it.</p>
+  <div class="four">
+    <div><img src="page/img/face-angry.webp" alt="Nerin, strict"><span><h3>No picture, no next step</h3><p>A film, a picture or a passed test. When the game changes, old proof stops counting.</p></span></div>
+    <div><img src="page/img/face-worried.webp" alt="Nerin, worried"><span><h3>Nobody marks their own work</h3><p>Someone who did not build it gives the marks. The lowest one counts, and under 7 of 10 it gets mended first.</p></span></div>
+    <div><img src="page/img/face-surprised.webp" alt="Nerin, surprised"><span><h3>Your complaint comes first</h3><p>Say “the jump feels stuck”, and that is the next step. Your words are kept as you wrote them.</p></span></div>
+    <div><img src="page/img/face-calm.webp" alt="Nerin, calm"><span><h3>Your yes is yours</h3><p>She tells the AI never to write a yes you did not say. She uploads nothing and makes no account.</p></span></div>
+  </div>
+</div></section>
+
+<section class="game"><div class="in">
+  <h2>Her first whole game</h2>
+  <p>Ilka and the Torn Sky: four rooms, a boss with three attacks, an ending and four tunes of its own.</p>
+  <div class="show">
+    <div>
+      <video controls preload="none" poster="page/img/bridge.webp" playsinline src="page/ilka.mp4"></video>
+      <p class="note">The trailer, 22 seconds, with sound. She has a tool that cuts it from films of the game.</p>
+      <div class="her-word"><img src="page/img/face-glad.webp" alt=""><b>“Ninety is good. Now I want to see real players.”</b></div>
+    </div>
+    <div>
+      <div class="two">
+        <figure><img src="page/img/hero-first.webp" alt="Ilka at first, small dark face"><figcaption>Clear hero? First: 70</figcaption></figure>
+        <figure><img src="page/img/hero-last.webp" alt="Ilka at last, clear face, red pack"><figcaption>Clear hero? Last: 90</figcaption></figure>
+      </div>
+      <div class="bars" id="bars" role="img" aria-label="Lowest mark of each step, first and last, of 100"></div>
+      <p class="note">Lowest mark of a step, first try (teal) and last (yellow), of 100. A test run: a second AI that did not build the game gave the marks from pictures. No person has judged it yet.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="start" id="start"><div class="in">
+  <div>
+    <h2>Start with one idea</h2>
+    <p style="margin-top:12px" class="small">You set her up once, on a computer. Copy, send it to yourself, and paste it there: first into the Terminal, then into your AI app.</p>
+    <div class="small pair"><button type="button" id="all">1. Copy for the Terminal</button><button type="button" class="soft" id="ai">2. Copy for your AI</button></div>
+    <details id="lines" open><summary>Show the lines</summary>
+    <p style="margin-top:12px">Paste the first three into the Terminal of your computer, one after the other. For another app write cursor, vscode or claude-desktop in place of claude-code. The third line changes your AI app’s settings and keeps a copy of the old ones. To see the change first, leave out <b style="white-space:nowrap">--write</b>.</p>
+    <div class="cmd"><label>Get her</label><div><pre id="c1">git clone https://github.com/GhostChatDev/nerin-director ~/nerin-director</pre><button type="button" data-c="c1">Copy</button></div></div>
+    <div class="cmd"><label>A folder for your game</label><div><pre id="c2">mkdir -p ~/games/my-game && cd ~/games/my-game && git init</pre><button type="button" data-c="c2">Copy</button></div></div>
+    <div class="cmd"><label>Join the four studios to your AI app</label><div><pre id="c3">node ~/nerin-director/connect.mjs claude-code --game ~/games/my-game --write</pre><button type="button" data-c="c3">Copy</button></div></div>
+    <div class="cmd wrap"><label>Then tell your AI</label><div><pre id="c4">Use Nerin Director. Call next_step and do only that step. Talk to me in short, plain words. My idea: [hero], who fights with [tool], in [world]. Never write a yes or words I did not say.</pre><button type="button" data-c="c4">Copy</button></div></div>
+    </details>
+  </div>
+  <aside><img src="page/img/nerin-stand.webp" alt="Nerin holds out her hand" loading="lazy">
+    <h3>Good to know</h3>
+    <ul><li>You need Node 22, git, Python 3 and Godot 4.7, and access to all four studios on GitHub. Ghost Game Skills is not open to everyone yet: without access to it, the third line stops and changes nothing.</li><li>Works with Claude Code, Claude Desktop, Cursor and VS Code, or any agent with a terminal.</li><li>She is only code: no AI inside, no key. Your AI app does the building.</li><li>She cannot see whether a game is fun. You and your players can.</li></ul>
+  </aside>
+</div></section>
+</main>
+<footer><div class="in"><img src="page/img/face-glad.webp" alt=""><span>Nerin is a character by GhostChatDev. Please do not use her pictures without asking.</span><a href="https://github.com/GhostChatDev/nerin-director">Nerin Director on GitHub</a></div></footer>
+
+<script>
+{
+const S=[ // name, what, picture, kind: say | mark | proof | yes ; short
+["Say the idea","Who is the hero, what do they fight with, where, and how should it feel?","cover","say","Hero, tool, world, feeling"],
+["Plan the rooms","A table of rooms, foes and the boss. What the AI made up is marked as a suggestion.","star","yes","A table you say yes to"],
+["Gray boxes","Only moving and hitting, no nice pictures yet. If this feels good, the game can be good.","gray","mark","Moving and hitting feel good","Hits are felt"],
+["The hero","Three designs side by side, and the hero in the running game. You pick one.","hero-last","mark+","Three designs, you pick","The hero is clear"],
+["One finished room","One room, finished in everything: light, foes, hits, words.","bridge","mark+","Everything good, once","It is fair"],
+["Fix the look","Colours, light and lines get rules, so that every new room fits.","wind","mark","Rules for colour and light","It fits together"],
+["More rooms","Two at a time, each with a trick of its own.","clock","mark","Two by two, each new","The place is beautiful"],
+["The boss","Every attack warns before it lands and has a clear answer.","boss","mark+","Warns, then strikes","It is fair"],
+["Sound and music","Every hit, step and warning gets a sound, each room its music. You listen and say yes.","wind","yes","Every hit is heard"],
+["Robots play it","All tests, and a robot that has to get through every room. Fix the game, never the test.","clock","proof","Tests and a robot player"],
+["Your phone","The web build on your own phone. You say how it feels.","phone","yes","You hold it in your hands"],
+["Friends play","Three friends play. Their logs show where they fall and stop.","bridge","yes","Where do players stop?"],
+["The page","Pictures, words, credits and the game file, packed. You press the last button.","cover","yes","Ready to go up, by you"]];
+const $=i=>document.getElementById(i);let n=0,st="open";const done=new Set();
+const pose=p=>document.querySelectorAll("#her img").forEach(i=>i.classList.toggle("on",i.dataset.p===p));
+let at=0;$("list").innerHTML=[["Think",2],["Get one room right",4],["Make the whole game",4],["Bring it to people",3]].map(([t,m])=>`<div><h3>${t}</h3><ol start="${at+1}">${S.slice(at,at+=m).map((s,k)=>{const i=at-m+k;return `<li><button type="button" id="s${i}"><i>${i+1}</i><b>${s[0]}</b><span>${s[4]}</span></button></li>`}).join("")}</ol></div>`).join("");
+const put=(p,words,mark,cls,go)=>{pose(p);$("say").textContent=words;$("mark").textContent=mark;$("mark").className="mark "+cls;$("go").textContent=go};
+function draw(first){const s=S[n],k=s[3];
+  $("num").textContent=`Step ${n+1} of ${S.length}`;$("name").textContent=s[0];$("what").textContent=s[1];$("pic").src=`page/img/${s[2]}.webp`;$("again").hidden=n===0&&st==="open"&&!done.size;
+  S.forEach((_,i)=>{const b=$("s"+i);b.classList.toggle("done",done.has(i));i===n?b.setAttribute("aria-current","step"):b.removeAttribute("aria-current")});
+  const next=n<S.length-1?"Next step":"Finish";
+  if(st==="open")put("point",first?"Try me. Do what the slate says.":k==="say"?"First tell me your idea.":"Now this, and only this.","","",k==="say"?"Tell her the idea":k==="yes"?"Show it to me":"Hand in the proof");
+  if(st==="low")put("strict","Not yet. Mend the weakest thing first.",`${s[5]}: 6 of 10`,"low","Mend it, film it again");
+  if(st==="ask")put("think","Good work. Now it needs your yes.",k==="mark+"?`${s[5]}: 9 of 10`:"Waiting for you","ok","Yes, build on");
+  if(st==="ok")put("stand",k==="say"?"I like it. Let us plan.":"That holds. On we go.",k.startsWith("mark")&&k!=="mark+"?`${s[5]}: 9 of 10`:"Passed","ok",next);
+  if(st==="end"){put("stand","Finished. What shall we make next?","13 of 13 steps","ok","Make another");$("what").textContent="Your game is packed. Whether it goes up is up to you.";$("pic").src="page/img/star.webp"}
+}
+const clap=()=>{const c=$("clap");c.classList.remove("hit");void c.offsetWidth;c.classList.add("hit")};
+$("go").onclick=()=>{const k=S[n][3];
+  if(st==="end"){n=0;done.clear();st="open"}
+  else if(st==="ok"){done.add(n);if(n===S.length-1)st="end";else{n++;st="open"}clap()}
+  else if(st==="open")st=k.startsWith("mark")?"low":k==="yes"?"ask":"ok";
+  else if(st==="low")st=k==="mark+"?"ask":"ok";
+  else st="ok";
+  draw()};
+$("again").onclick=()=>{n=0;st="open";done.clear();draw();clap()};
+S.forEach((_,i)=>$("s"+i).onclick=()=>{n=i;st="open";draw();clap();$("top").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})});
+$("bars").innerHTML=[["Hero",60,90],["First room",70,90],["Rooms 2 and 3",60,90],["Boss",70,90],["Trailer",70,90]].map(b=>`<div><span>${b[0]}</span><i style="--a:${b[1]}%;--b:${b[2]}%"></i><b>${b[1]} to ${b[2]}</b></div>`).join("");
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=async()=>{const t=$(b.dataset.c);try{await navigator.clipboard.writeText(t.textContent);b.textContent="Copied"}catch{getSelection().selectAllChildren(t);b.textContent="Selected"}setTimeout(()=>b.textContent="Copy",1600)});
+const send=(b,t,was)=>b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.textContent="Copied, now send it to yourself"}catch{$("lines").open=true}setTimeout(()=>b.textContent=was,2600)};
+send($("all"),["c1","c2","c3"].map(i=>$(i).textContent).join("\n"),$("all").textContent);send($("ai"),$("c4").textContent,$("ai").textContent);
+const small=matchMedia("(max-width:760px)"),fold=()=>$("lines").open=!small.matches;fold();small.addEventListener("change",fold);
+draw(true);
+}
+</script>
+</body>
+</html>
