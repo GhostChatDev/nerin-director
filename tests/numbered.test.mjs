@@ -7,11 +7,13 @@ import { test } from "node:test";
 import { commandsFor } from "../lib/commands.mjs";
 import { film } from "../lib/film.mjs";
 import { shorten } from "../lib/go.mjs";
-import { stepList } from "../lib/steps.mjs";
+import { fitted, special, stepList } from "../lib/steps.mjs";
 import { sha256 } from "../lib/records.mjs";
 import { q } from "../lib/commands.mjs";
 import judge from "../tools/judge.mjs";
+import hand from "../tools/hand_in.mjs";
 import next from "../tools/next_step.mjs";
+import says from "../tools/person_says.mjs";
 import { ctxFor, IDEA, PLAN, ROOT, tmpGame } from "./helpers.mjs";
 
 const roots = { director: ROOT, skills: "/s/skills", comet: "/s/comet", remi: "/s/remi" };
@@ -121,4 +123,69 @@ test("after the pick the hero step asks no more for three designs, and after a m
 
 test("the judge is told what the cells of a sheet are", (t) => {
   assert.match(judge.run.toString() + fs.readFileSync(path.join(ROOT, "tools/judge.mjs"), "utf8"), /the number in it counts the steps/);
+});
+
+// ---- what the ninth one tripped over ----
+
+test("a yes after a mended complaint is about the complaint, and is not told that it passes nothing", (t) => {
+  const game = tmpGame(t), ctx = ctxFor(game);
+  ctx.change((s) => { s.idea = { ...IDEA }; s.step = "grayboxes"; s.says.push({ id: 1, kind: "complaint", words: "he climbs on the lamp", at: "2026-01-01T00:00:00.000Z", about: "grayboxes", closed: "2026-01-02T00:00:00.000Z" }); });
+  const out = says.run({ words: "good now", kind: "yes" }, ctx);
+  assert.match(out, /he climbs on the lamp.*it is mended, and they have seen it/);
+  assert.doesNotMatch(out, /passes nothing/);
+  assert.equal(ctx.read().says.at(-1).about, "fix-1");
+  says.run({ words: "yes to the boxes", kind: "yes" }, ctx);
+  assert.equal(ctx.read().says.at(-1).about, "grayboxes", "the next one is about the step again");
+});
+
+test("a 3D game is not sent to skills and sheets for flat pictures", () => {
+  const idea = { ...IDEA, dimension: "3d", kind: "adventure" };
+  const place = fitted({ ...step("first-room", idea), ...special("mend").place }, idea);
+  assert.doesNotMatch(JSON.stringify([place.read, step("first-room", idea).use]), /2d-light|tiles-and|make_sheet|make_sprite/);
+  assert.match(JSON.stringify(step("first-room", idea).use.comet), /make_3d/);
+  assert.match(JSON.stringify(special("mend").place.read), /2d-light/, "a 2D game reads what it did");
+});
+
+test("film mine takes a film of one's own and never writes over another", (t) => {
+  const game = tmpGame(t), said = [], project = path.join(game, "godot"), log = path.join(game, "log");
+  fs.mkdirSync(path.join(project, "shots"), { recursive: true });
+  fs.writeFileSync(path.join(project, "shots/film-10.png"), "x");
+  const door = path.join(game, "door.mjs");
+  fs.writeFileSync(door, `import fs from "node:fs"; fs.appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join("|") + "\\n");`);
+  const run = (...words) => film({ game, project, door, words: ["mine", ...words], say: (s) => said.push(s) });
+  assert.equal(run("do=hold right at 1 for 60"), 0);
+  assert.match(fs.readFileSync(log, "utf8"), /game\|strip\|do=hold right at 1 for 60\|count=12\|every=6\|to=shots\/film-11\.png/);
+  assert.equal(run("until=scene.x > 20", "every=4"), 0);
+  assert.match(fs.readFileSync(log, "utf8"), /\.play\(scene, 1\)[^]*code=scene\.x > 20\|n=3600[^]*every=4/);
+  assert.equal(run(), 1);
+  assert.match(said.at(-1), /film mine until=/);
+});
+
+test("the Director's own lists are no proof, and it says so", (t) => {
+  const game = tmpGame(t), ctx = ctxFor(game);
+  fs.mkdirSync(path.join(game, "director"));
+  fs.writeFileSync(path.join(game, "director/idea.json"), "{}");
+  ctx.change((s) => { s.idea = { ...IDEA }; s.step = "grayboxes"; s.opened.grayboxes = new Date().toISOString(); });
+  assert.throws(() => hand.run({ by: "b", files: ["director/idea.json"] }, ctx), /is no picture, film, test output or play log/);
+});
+
+test("after a mended complaint the step asks only for the files that are there, and they are taken", (t) => {
+  const game = tmpGame(t), ctx = { ...ctxFor(game), terminal: true }, now = () => new Date().toISOString();
+  fs.mkdirSync(path.join(game, "director"));
+  fs.writeFileSync(path.join(game, "project.godot"), "x");
+  ctx.change((s) => { s.idea = { ...IDEA }; s.plan = { ...PLAN, rooms: 5 }; for (const r of stepList({ idea: IDEA, plan: { rooms: 5 } })) { if (r.id === "grayboxes") break; s.done.push({ id: r.id, at: now() }); } });
+  next.run({}, ctx);
+  const put = (rel, text) => { fs.writeFileSync(path.join(game, rel), text); return rel; };
+  const files = () => [put("a.gif", `GIF89a${Math.random()}`), put("director/test.txt", "All green: 3, 9 checks\n")];
+  hand.run({ by: "b", files: files() }, ctx);
+  says.run({ words: "too slow", kind: "complaint" }, ctx);
+  next.run({}, ctx);
+  put("game.gd", "faster");
+  hand.run({ by: "b", files: files() }, ctx);
+  const text = next.run({}, ctx);
+  assert.match(text, /\[id grayboxes\][^]*Nothing has to be made again:\n.* hand_in /);
+  assert.doesNotMatch(text, / look move | studio new /);
+  const input = JSON.parse(/hand_in '(\{.*?\})'/.exec(text)[1]);
+  assert.match(hand.run(input, ctx), /^Kept 2/);
+  assert.match(next.run({}, ctx), /a mark for/);
 });

@@ -33,6 +33,9 @@ function heard(state, row) {
   ];
 }
 
+// What was handed in for a complaint shows the game as it is now: it may serve this step too.
+const mended = (ctx, state, proof) => proof && proofProblem(ctx, proof) && state.proof.findLast((p) => p.step.startsWith("fix-") && p.at > proof.at && !proofProblem(ctx, p));
+
 // What is still missing for a step, from the records. Empty: the step is done.
 export function lacks(ctx, state, row) {
   if (row.check === "idea") return missing(state.idea).length || ctx.readText("director/GAME.md") === null ? [`the whole idea (start_game)${state.idea.hero || state.idea.kind ? `, still open: ${missing(state.idea).map((q) => q.label).join(", ") || "nothing, call it once more"}` : ""}`] : [];
@@ -48,9 +51,8 @@ export function lacks(ctx, state, row) {
   const bad = proof && proofProblem(ctx, proof);
   const types = proof && !bad ? proof.files.map((f) => f.type) : [];
   const want = (row.proof || []).filter((t) => !types.includes(t));
-  // What was handed in for a complaint shows the game as it is now: it may serve this step too.
-  const fixed = bad && state.proof.findLast((p) => p.step.startsWith("fix-") && p.at > proof.at && !proofProblem(ctx, p));
-  if (bad) out.push(`proof that counts: the last one no longer counts, ${bad}. ${fixed ? "What you just filmed and tested for the complaint may serve here too: hand those files in again, with what is missing" : "Hand in new proof"}`);
+  const fixed = mended(ctx, state, proof);
+  if (bad) out.push(`proof that counts: the last one no longer counts, ${bad}. ${fixed ? "What you just filmed and tested for the complaint may serve here too: hand those files in again, with what is missing " : "Hand in new proof"}`);
   else if (want.length) out.push(`proof (${want.join(", ")}) with hand_in`);
   else if (!proof) out.push("proof with hand_in");
   if (out.length) return out;
@@ -130,9 +132,11 @@ export default {
         const row = { ...(given.enter && handless(ctx) ? handmade(given) : given), plan: saysPlan(ctx, state, given) };
         const kinds = missingNow.map((m) => (/^a mark for /.test(m) ? "mark" : /^the person's yes/.test(m) ? "yes" : "work"));
         if (!row.check && kinds.length && !kinds.includes("work")) Object.assign(row, { left: kinds, files: latestProof(state, row.id).files.map((f) => f.path) });
+        const fixed = mended(ctx, state, latestProof(state, row.id)), types = fixed ? fixed.files.map((f) => f.type) : [];
+        if (fixed && !row.check && (row.proof ?? []).every((t) => types.includes(t))) row.serves = fixed.files.map((f) => f.path);
         if (ctx.terminal) Object.assign(row, { what: short(row.what), printed: true }); // the commands below say the rest
         row.heard = heard(state, row);
-        const says = [...unseen(state).map((c) => `Mended, but not yet seen: "${line(c.words, 200)}". Show the person the new film and ask whether it is good now. Keep their answer with person_says; not good is a new complaint (about: fix-${c.id}).`), ...(drifted(ctx, state) ? ["The plan was changed after the person's yes: call check_plan, show them what changed, and keep their answer with person_says (about: plan)."] : [])];
+        const says = [...unseen(state).map((c) => `Mended, but not yet seen: "${line(c.words, 200)}". Show the person the new film and ask whether it is good now. Good: person_says {"words":"...","kind":"yes","about":"fix-${c.id}"}. Not good: a new complaint, in their words.`), ...(drifted(ctx, state) ? ["The plan was changed after the person's yes: call check_plan, show them what changed, and keep their answer with person_says (about: plan)."] : [])];
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
         const robot = putRobot(ctx, state, row);

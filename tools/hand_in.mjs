@@ -44,7 +44,7 @@ function look(ctx, rel, since, mended, sent, beside) {
   if (!stat.size) throw new Error(`${name} is empty.`);
   if (stat.size > MOST) throw new Error(`${name} is too big (over 200 MB). Make it shorter or smaller.`);
   const type = fileType(name);
-  if (!type) throw new Error(`${name} is no picture, film, test output or play log.`);
+  if (!type || /^director\/(idea|plan|said|marks|proof|hero|film|studios)\.json$/.test(name)) throw new Error(`${name} is no picture, film, test output or play log.`);
   // 2 seconds of slack: some disks keep times roughly.
   const old = stat.mtimeMs < since - 2000;
   if (old && !sent) throw new Error(`${name} is older than this step. Make it again now, from the game as it is.`);

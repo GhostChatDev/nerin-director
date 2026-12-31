@@ -334,7 +334,7 @@ test("an answer about a mended complaint can name it", (t) => {
   const id = `fix-${ctx.read().says.at(-1).id}`;
   next.run({}, ctx);
   hand.run({ files: [put(ctx, "a.gif")], by: "b" }, ctx);
-  assert.match(next.run({}, ctx), new RegExp(`about: ${id}`));
+  assert.match(next.run({}, ctx), new RegExp(`"about":"${id}"`));
   assert.match(say.run({ words: "good now", kind: "yes", about: id }, ctx), /Kept/);
   assert.equal(ctx.read().says.at(-1).about, id);
   assert.throws(() => say.run({ words: "x", kind: "yes", about: "fix-99" }, ctx), /There is no step/);
