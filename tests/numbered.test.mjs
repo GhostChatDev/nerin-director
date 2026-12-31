@@ -248,3 +248,27 @@ test("what is painted by several commands is one word, bake, and it stops at a b
   assert.match(said.join(), /STOPPED at place=bad\nSCRIPT ERROR: Parse Error: line 3/);
   assert.equal(film({ game, project: game, door: "none", words: [], say: (s) => said.push(s) }), 1, "bake is no film");
 });
+
+// ---- what the thirteenth one tripped over ----
+
+test("a room is asked whether it is the planned one, and an old answer in a file is not saved again", (t) => {
+  assert.ok(step("rooms-2-3").marks.includes("own"));
+  const game = tmpGame(t), run = (...a) => spawnSync(process.execPath, [path.join(ROOT, "studio.mjs"), ...a], { cwd: game, encoding: "utf8" });
+  fs.mkdirSync(path.join(game, "director"));
+  const file = path.join(game, "director/said.json"), old = new Date(Date.now() - 60000);
+  run("next_step");
+  fs.writeFileSync(file, '{"words":"yes","kind":"yes"}');
+  assert.equal(run("person_says", "@director/said.json").status, 0);
+  fs.utimesSync(file, old, old);
+  const again = run("person_says", "@director/said.json");
+  assert.equal(again.status, 1);
+  assert.match(again.stdout, /still holds what was saved the last time/);
+  fs.writeFileSync(file, '{"words":"yes","kind":"yes"}');
+  assert.equal(run("person_says", "@director/said.json").status, 0, "the same words, said again now");
+});
+
+test("a yes to a mend that is given before next_step is not asked for once more", (t) => {
+  const game = tmpGame(t), ctx = ctxFor(game);
+  ctx.change((s) => { s.idea = { ...IDEA }; s.says.push({ id: 1, kind: "complaint", words: "too dark", at: "2026-01-01T00:00:00.000Z", about: "look", closed: "2026-01-03T00:00:00.000Z" }, { id: 2, kind: "yes", words: "good", at: "2026-01-02T00:00:00.000Z", about: "fix-1", closed: null }); });
+  assert.doesNotMatch(next.run({}, ctx), /not yet seen/);
+});

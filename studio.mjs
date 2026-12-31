@@ -10,6 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { makeCtx } from "./lib/ctx.mjs";
 import { runTool, TOOLS } from "./lib/tools.mjs";
 import { plain } from "./lib/words.mjs";
 
@@ -56,6 +57,12 @@ else {
     if (!given) throw new Error("--game needs the folder of your game after it. It is empty here.");
     const game = path.resolve(given), real = fs.existsSync(game) ? fs.realpathSync(game) : game;
     if (real === HOME || real.startsWith(HOME + path.sep)) throw new Error("This is the studio's own folder. Go to your game's folder first, or add --game FOLDER.");
+    // The words and marks of the last step still stand in their file: pasted too early they would be saved once more.
+    if (["person_says", "save_mark"].includes(name) && input?.startsWith("@")) {
+      const state = makeCtx(game).read(), last = [...state.says, ...state.marks].map((e) => Date.parse(e.at)).sort((a, b) => b - a)[0] ?? 0;
+      const want = argsOf(input), same = name === "person_says" ? state.says.some((e) => e.words === want.words && e.kind === want.kind) : state.marks.some((e) => e.judge === want.judge && JSON.stringify(e.marks) === JSON.stringify(want.marks) && e.note === want.note);
+      if (same && fs.statSync(input.slice(1)).mtimeMs < last) throw new Error(`${input.slice(1)} still holds what was saved the last time. Write what was said now into it first, also when the words are the same.`);
+    }
     const { text, isError } = await runTool(tool, argsOf(input), game, { terminal: true });
     say(isError ? text : `${text}${["next_step", "start_game"].includes(name) ? "\n(The records are files in director/. Commit them with the game, so they are still there next time.)" : ""}`, isError ? 1 : 0);
   } catch (err) { say(err.message, 1); }

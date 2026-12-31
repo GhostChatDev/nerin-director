@@ -36,7 +36,7 @@ export default {
       if (about && !known) throw new Error(`There is no step "${about}". Leave about out for the open step.`);
       state.says.push({ id: state.says.length + 1, at: ctx.now(), words, kind, about: about || null, closed: null });
       const out = [writeIfOurs(ctx, state, FILE, log(state.says)) ? `Kept, word for word, in ${FILE}.` : `Kept. I kept your ${FILE} as you changed it; the new words are in director/state.json.`];
-      if (kind === "complaint") out.push("This comes before anything new. Call next_step now.");
+      if (kind === "complaint") out.push(`This comes before anything new. Call next_step now.${state.step && latestProof(state, state.step) && !state.done.some((d) => d.id === state.step) ? ` The mend changes the game, so the step ${state.step} is judged once more after it.` : ""}`);
       if (waits) out.push(kind === "yes" ? `This is about what they complained of ("${line(waits.words, 80)}"): it is mended, and they have seen it. Was it about the step ${state.step}? Then say it once more with "about":"${state.step}". Now next_step.` : `This is about what they complained of ("${line(waits.words, 80)}"): it is not mended yet. Keep what is still wrong as a new complaint, in their words.`);
       if (kind === "yes") {
         out.push("Never write a yes the person did not say.");

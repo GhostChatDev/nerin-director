@@ -6,7 +6,7 @@ description: Leads the making of a Godot game from one idea to players - plan, o
 Run it from the game's folder (`git init` there first; git may ask once for `git config user.name` and `user.email`). NERIN stands for the folder this file is in; it may be read-only.
 
 ## Once per computer
-`node NERIN/connect.mjs ghost-code --game . --write` fetches the other studios and writes `director/STUDIOS.md`,
+Also in a fresh clone of the game, because paths differ: `node NERIN/connect.mjs ghost-code --game . --write` fetches the other studios and writes `director/STUDIOS.md`,
 the command of each one. Already have them? Add `--from skills=FOLDER`, `--from comet=FOLDER`, `--from remi=FOLDER`.
 
 ## The round, again and again

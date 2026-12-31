@@ -26,13 +26,13 @@
         "rhythm": { "use": { "remi": ["studio op=new kind=jazz folder=godot", "game op=start", "look op=move", "test op=run"] } },
         "3d": { "add": "It is a 3D game. Remi Studio has one 3D starter, the 3D adventure (kind=adventure), so every 3D game begins there, whatever its kind. Speed, jump, blows, foes, camera and the land are in game/data.gd.", "use": { "remi": ["studio op=new kind=adventure folder=godot", "game op=start", "game op=input", "look op=move", "test op=run"] }, "read": ["godot-3d-essentials"],
           "change": {
-            "action": "Change it into your action game: keep run, jump, dash and blade, make your own foe and place.",
-            "adventure": "Change it into your adventure: your own hero, islands, foes and goal.",
-            "castle": "Change it into your castle: draw the islands as joined rooms and add the skills that open new ways.",
-            "duel": "Change it into your duel: one strong foe on one small place; take out the coins, the chest and the long jumps.",
-            "runner": "Change it into your runner: the starter does not run by itself, so make the hero run forward all the time and lay the way in pieces.",
-            "run-shoot": "Change it into your run and shoot: the starter has no shot, so add one in place of the blade.",
-            "rhythm": "Change it into your rhythm fight: the starter has no beat, so make one foe strike in time with the music."
+            "action": "Later, step by step, it becomes your action game: keep run, jump, dash and blade, make your own foe and place.",
+            "adventure": "Later, step by step, it becomes your adventure: your own hero, islands, foes and goal.",
+            "castle": "Later, step by step, it becomes your castle: draw the islands as joined rooms and add the skills that open new ways.",
+            "duel": "Later, step by step, it becomes your duel: one strong foe on one small place; take out the coins, the chest and the long jumps.",
+            "runner": "Later, step by step, it becomes your runner: the starter does not run by itself, so make the hero run forward all the time and lay the way in pieces.",
+            "run-shoot": "Later, step by step, it becomes your run and shoot: the starter has no shot, so add one in place of the blade.",
+            "rhythm": "Later, step by step, it becomes your rhythm fight: the starter has no beat, so make one foe strike in time with the music."
           } }
       } },
     { "id": "hero", "title": "Draw the hero three ways", "studio": "comet",
@@ -45,7 +45,7 @@
       "variants": {
         "2d": { "what": "Hand in all three designs AND the picked hero in the running game: a judge has to see the hero that is played.\n  1. Make 3 different designs with Comet Kit, first as black shapes, then in colour, side by side in one picture (art/hero_design.png) or a picture each. Label them A, B, C. Comet Kit leaves a large copy in comet/: hand that in too, small pixels are hard to judge.\n  2. Show them and ask which one. Keep the answer word for word: person_says {\"words\":\"...\",\"kind\":\"note\"}.\n  3. Paint the picked one into game/hero_body.gd by hand. Remi Studio's 2D starters paint their hero from that file, not from the picture. (A Comet Kit sheet with its .tres is for your own scenes.)\n  4. Look at it, then bake it into the game (kit/draw/tools/draw.gd). What the hero holds is drawn in game/arms.json.\n  5. Take a picture of the hero in the running game, hand in both pictures, show them, and ask for the yes.",
           "use": { "remi": ["game op=start", "game op=input", "game op=step", "game op=shot"] } },
-        "3d": { "what": "\n  1. Make 3 different heroes with make_hero for=remi-adventure, each with other words (list_heroes says the known ones). Words it does not know it names under \"Not known\".\n  2. Show the person the three pictures, labelled A, B, C, and ask which one. Keep the answer word for word: person_says {\"words\":\"...\",\"kind\":\"note\"}.\n  3. Remi's own hero lies there, and Comet Kit never writes over it: first rename art/hero.glb to art/hero.glb.starter, once.\n  4. Make the picked one again into the game (into=art, as=hero). change_hero swaps parts or colours.\n  5. A tool Comet Kit did not know: build it from simple shapes and hang it on the hero's hand, in game/hero.gd.\n  6. Film the hero in the running game, show it, and ask for the yes.\n  Heroes are made of blocks or small cubes (look=voxels): for another look, ask the person first.",
+        "3d": { "what": "\n  1. Make 3 different heroes with make_hero for=remi-adventure, each with other words (list_heroes says the known ones). Words it does not know it names under \"Not known\".\n  2. Show the person the three pictures, labelled A, B, C, and ask which one. Keep the answer word for word: person_says {\"words\":\"...\",\"kind\":\"note\"}.\n  3. Remi's own hero lies there, and Comet Kit never writes over it: first rename art/hero.glb to art/hero.glb.starter, once.\n  4. Make the picked one again into the game (into=art, as=hero). change_hero swaps parts or colours: \"swap\":{\"held\":\"none\"} takes out of his hand what is not his.\n  5. A tool Comet Kit did not know: build it from simple shapes and hang it on the hero's hand, in game/hero.gd.\n  6. Film the hero in the running game, show it, and ask for the yes.\n  Heroes are made of blocks or small cubes (look=voxels): for another look, ask the person first.",
           "done": "The person picked one of the three, it is art/hero.glb in the game, and a picture shows it moving.",
           "use": { "comet": ["list_heroes", "make_hero for=remi-adventure", "change_hero"], "remi": ["game op=start", "game op=input", "game op=strip"] } } } },
     { "id": "first-room", "title": "One room, fully finished", "studio": "remi",
@@ -70,10 +70,10 @@
       "use": { "remi": ["scene op=edit", "look op=scene", "look op=move", "test op=run"], "comet": ["look", "make_sprite"] },
       "read": ["level-design", "film-look-improve"],
       "done": "The new rooms are filmed, tests are green and no mark is under 7.",
-      "proof": ["film", "test"], "marks": ["weight", "hits", "place", "fair"],
+      "proof": ["film", "test"], "marks": ["weight", "hits", "place", "fair", "own"],
       "variants": {
         "3d": { "use": { "comet": ["look", "make_3d"] } },
-        "runner": { "id": "road", "repeat": "pieces", "title": "Build the next road pieces", "what": "Build at most two road pieces, each asking its own thing of the player, in the look of the first one. One builds, another reviews. Never weaken a test.", "done": "The new pieces are filmed in a run, tests are green and no mark is under 7.", "marks": ["weight", "hits", "place", "fair", "feeling"] } } },
+        "runner": { "id": "road", "repeat": "pieces", "title": "Build the next road pieces", "what": "Build at most two road pieces, each asking its own thing of the player, in the look of the first one. One builds, another reviews. Never weaken a test.", "done": "The new pieces are filmed in a run, tests are green and no mark is under 7.", "marks": ["weight", "hits", "place", "fair", "own", "feeling"] } } },
     { "id": "boss", "title": "The boss", "studio": "remi",
       "what": "Build the boss room. Each attack warns before it lands and has a clear answer.",
       "why": "The boss is what the player tells others about.",
@@ -131,6 +131,6 @@
     "own": { "what": "First what the judge wrote: is the trick or the foe of the plan missing, or not to be seen? Build it, or film it. Only then change one thing no other game has, in the hero, the tool or the world.", "why": "Another game may guide the feel, never the names, art or levels.", "studio": "comet", "use": { "comet": ["look", "change_part"] }, "deep": { "use": { "comet": ["change_hero", "look", "change_part"] } }, "read": ["game-ideas"], "done": "New pictures or film, marked 7 or more." }
   },
   "two": { "what": "Two rounds gained almost nothing. Stop polishing. Make 2 other ideas side by side, show both, and keep the better one.", "why": "Small changes are not getting there.", "studio": "remi", "use": { "remi": ["look op=compare"] }, "read": ["prototype-fast"], "done": "Proof of the better idea, marked 7 or more." },
-  "fix": { "title": "Mend what the person complained about", "what": "Mend this before anything new, film it, then show them. The film is the proof; run the tests too, so that nothing else broke.", "why": "The person's report is the final test.", "studio": "remi", "use": { "remi": ["game op=start", "look op=move", "test op=run"], "director": ["hand_in"] }, "read": ["film-look-improve"], "proof": ["film", "test"],
+  "fix": { "title": "Mend what the person complained about", "what": "Mend this before anything new, film it, then show them. The film is the proof; run the tests too, so that nothing else broke.", "why": "The person's report is the final test.", "studio": "remi", "use": { "remi": ["game op=start", "look op=move", "test op=run"], "director": ["hand_in", "person_says"] }, "read": ["film-look-improve"], "proof": ["film", "test"],
     "done": "A film made after their words shows it is mended, and the person has seen it." }
 }

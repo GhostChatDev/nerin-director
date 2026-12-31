@@ -15,7 +15,7 @@ const MOVES = [["jump", /\b(jump|leap|hop|float|fall)/i], ["run", /\b(run|walk|s
 const movesOf = (words) => { const got = MOVES.filter(([, r]) => r.test(words)).map(([m]) => m); return got.length ? got : ["combo"]; };
 
 // Complaints that were mended, and the person has said nothing since.
-export const unseen = (state) => state.says.filter((s) => s.kind === "complaint" && s.closed && !state.says.some((later) => later.at > s.closed)).slice(-1);
+export const unseen = (state) => state.says.filter((s) => s.kind === "complaint" && s.closed && !state.says.some((later) => later.at > s.closed || (later.about === `fix-${s.id}` && later.at > s.at))).slice(-1);
 
 // The person's last word about this step, when it was a no.
 const refused = (state, step, after = "") => {
