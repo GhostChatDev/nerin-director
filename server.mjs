@@ -9,6 +9,9 @@ console.log = console.info = console.error; // stdout belongs to the protocol
 const i = process.argv.indexOf("--game");
 const GAME = i > 0 ? process.argv[i + 1] : null;
 
+// Every tool works in the game folder only, keeps the records there and never goes on the internet. No tool takes away a person's own file.
+const HINTS = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+
 async function call(tool, args) {
   const { text, isError } = await runTool(tool, args, GAME);
   return { content: [{ type: "text", text }], ...(isError ? { isError } : {}) };
@@ -19,7 +22,7 @@ async function answer({ id, method, params }) {
   const send = (body) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, ...body }) + "\n");
   if (method === "initialize") return send({ result: { protocolVersion: params?.protocolVersion || "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "nerin-director", version: "0.1.0" }, instructions: "You lead a game with its owner. Call next_step and do that one step only. Never write a yes or words the person did not say." } });
   if (method === "ping") return send({ result: {} });
-  if (method === "tools/list") return send({ result: { tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) } });
+  if (method === "tools/list") return send({ result: { tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema, annotations: HINTS })) } });
   if (method !== "tools/call") return send({ error: { code: -32601, message: `Method not found: ${method}` } });
   const tool = TOOLS.find((t) => t.name === params?.name);
   if (!tool) return send({ error: { code: -32602, message: `Unknown tool: ${params?.name}` } });

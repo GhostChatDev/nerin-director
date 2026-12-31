@@ -81,11 +81,11 @@ test("the other steps and a runner film as before", (t) => {
 
 // ---- the robot ----
 
-test("the Director puts its robot into the game when the rooms begin, with the rooms of the plan", (t) => {
+test("the Director puts its robot into the game when the rooms begin, with the rooms that are to be there", (t) => {
   const ctx = at(t, "rooms-2-3");
   assert.match(next.run({}, ctx), /nerin\/robot\.gd/);
   assert.equal(read(ctx, `godot/${ROBOT}`), fs.readFileSync(path.join(ROOT, "robot/robot.gd"), "utf8"));
-  assert.match(read(ctx, `godot/${TEST}`), /^const ROOMS: int = 5 /m);
+  assert.match(read(ctx, `godot/${TEST}`), /^const ROOMS: int = 3 /m);
 });
 
 test("a changed robot is the maker's: it stays, and it is said", (t) => {
@@ -98,7 +98,7 @@ test("a changed robot is the maker's: it stays, and it is said", (t) => {
 test("the robot never makes proof stale that waits for its mark", (t) => {
   const ctx = at(t, "boss");
   ctx.change((s) => { s.step = "boss"; s.opened.boss = new Date(Date.now() - 1000).toISOString(); });
-  hand.run({ files: [put(ctx, "godot/shots/film-1.png")], by: "b" }, ctx);
+  hand.run({ files: [put(ctx, "godot/shots/film-1.png")], test_output: GREEN, by: "b" }, ctx);
   assert.match(next.run({}, ctx), /Still missing: a mark/);
   assert.match(next.run({}, ctx), /Still missing: a mark/);
 });

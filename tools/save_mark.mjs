@@ -2,7 +2,14 @@ import { line } from "../lib/plan.mjs";
 import { MARKS, PASS_MARK, proofKey, weakest } from "../lib/records.mjs";
 import { toJudge } from "./judge.mjs";
 
-const bare = (name) => String(name ?? "").toLowerCase().replace(/\s+/g, "");
+const bare = (name) => String(name ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+// The builder under a longer name: "Mari (second try)", "judge mari", "Mari2". Marina is somebody else.
+function builder(judge, by) {
+  if (bare(judge) === bare(by)) return true;
+  if (bare(by).length < 4) return false;
+  const word = String(by).toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, " ").trim(), said = ` ${String(judge).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  return new RegExp(` ${word}(?!\\p{L})`, "u").test(said);
+}
 // Every picture and film of this proof was already in a proof that has marks: nothing new to look at.
 // Other files do not count: the judge never sees them.
 function seenBefore(state, proof) {
@@ -29,13 +36,14 @@ export default {
     return ctx.change((state) => {
       const { proof, asked } = toJudge(ctx, state);
       if (!asked.length) throw new Error("This step has no marks. Call next_step.");
-      if (bare(judge) === bare(proof.by) || (bare(proof.by).length >= 4 && bare(judge).includes(bare(proof.by)))) throw new Error(`${judge} built it, so ${judge} may not mark it. Ask someone else to judge, under their own name.`);
+      if (builder(judge, proof.by)) throw new Error(`${judge} built it, so ${judge} may not mark it. Ask someone else to judge, under their own name.`);
       const marks = args.marks && typeof args.marks === "object" && !Array.isArray(args.marks) ? args.marks : {};
       const odd = Object.keys(marks).filter((k) => !MARKS.hasOwnProperty(k));
       if (odd.length) throw new Error(`I do not know these marks: ${odd.join(", ")}. The marks are ${Object.keys(MARKS).join(", ")}.`);
       if (!Object.values(marks).every((v) => typeof v === "number" && v >= 0 && v <= 10)) throw new Error("Each mark is a number from 0 to 10.");
       const gap = asked.filter((k) => marks[k] === undefined);
       if (gap.length) throw new Error(`Marks are missing: ${gap.join(", ")}.`);
+      if (!proof.files.some((f) => f.type === "picture" || f.type === "film")) throw new Error("There is no picture or film in the proof. A judge marks only what can be seen.");
       if (seenBefore(state, proof)) {
         throw new Error("These files already have their marks. Mend the game and hand in new proof; do not ask again for a better mark.");
       }

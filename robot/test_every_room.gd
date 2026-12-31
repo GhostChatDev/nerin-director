@@ -1,12 +1,13 @@
 extends SceneTree
-## Nerin Director's robot plays EVERY room of the plan, one after the other, and has to get through each. Red: a room that cannot be finished, that is not
+## Nerin Director's robot plays every room that is to be there by now, one after the other, and has to get through each. Red: a room that cannot be finished, that is not
 ## there, or that is the same room twice. How a room begins and who plays it: nerin/robot.gd. Fix the game or teach the test player, never this file.
 
-const ROOMS: int = 1                   # from the plan; the Director writes it
+const ROOMS: int = 1                   # those that are to be there by now; the Director writes it
 const LIMIT: int = 60 * 180            # steps that one room may take
 
 var _robot: GDScript = load("res://nerin/robot.gd")
 var _bad: int = 0
+var _through: int = 0                  # rooms that were played to an end: a script that breaks off half way is no PASS
 
 
 func _initialize() -> void:
@@ -34,6 +35,8 @@ func _run() -> void:
 	game.queue_free()
 	for i in 10:
 		await process_frame
+	if _through < ROOMS:
+		_check(false, "only %d of %d rooms were played to an end" % [_through, ROOMS])
 	print("RESULT: PASS (%d rooms)" % ROOMS if _bad == 0 else "RESULT: FAIL (%d failed)" % _bad)
 	quit(int(_bad > 0))
 
@@ -51,6 +54,7 @@ func _room(game: Node, n: int, seen: Dictionary) -> void:
 		await physics_frame
 		steps += 1
 	var end: String = _robot.over(game)
-	_check(end == "won", "room %d: the robot gets through it (%s after %.0f s, at %s)" % [n, end if end != "" else "still playing", steps / 60.0, _robot.hero(game).get("position").round()])
+	_check(end == "won", "room %d: the robot gets through it (%s after %.0f s, at %s)" % [n, end if end != "" else "still playing", steps / 60.0, _robot.place(game)])
+	_through += 1
 	for i in 60:                                                # the end is seen, then the next room
 		await physics_frame

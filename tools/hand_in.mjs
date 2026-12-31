@@ -1,9 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
+import { changedAfter } from "../lib/build.mjs";
 import { ignored } from "../lib/changes.mjs";
 import { line } from "../lib/plan.mjs";
 import { fileType, PASS_MARK, sha256, SHEET, weakest } from "../lib/records.mjs";
+import { godotDir } from "../lib/project.mjs";
 import { stepList } from "../lib/steps.mjs";
+import { plain } from "../lib/words.mjs";
 import { dropOld, forget, keepOut } from "../lib/tidy.mjs";
 
 const OWN = /^director\/(game|rooms|road|person|lessons|state[^/]*|board)\.(md|json|html)$/i;
@@ -12,19 +15,13 @@ const PASTED = 1_000_000; // letters
 // How a picture or film file starts. A text renamed to .png is not a picture.
 const START = {
   png: /^89504e470d0a1a0a/, jpg: /^ffd8ff/, jpeg: /^ffd8ff/, webp: /^52494646.{8}57454250/, gif: /^47494638/,
-  webm: /^1a45dfa3/, ogv: /^4f676753/, avi: /^52494646/, mp4: /^.{8}66747970/, mov: /^.{8}(66747970|6d6f6f76|6d646174|77696465|66726565)/,
+  webm: /^1a45dfa3/, ogv: /^4f676753/, avi: /^52494646/, mp4: /^.{8}66747970/, m4v: /^.{8}66747970/, heic: /^.{8}66747970/, mov: /^.{8}(66747970|6d6f6f76|6d646174|77696465|66726565)/,
 };
 // A run passed only when it says so, the way Remi Studio does, and no line says a check failed or none ran.
 const PASSED = /^\s*(All green: [1-9]\d*, [1-9]\d* checks?\b|RESULT: PASS\b)/m;
-// Test output as plain text: Windows may save it as UTF-16, a terminal puts colour codes into it.
-function plain(data) {
-  const mark = data.subarray(0, 2).toString("hex");
-  const text = mark === "fffe" ? data.toString("utf16le") : mark === "feff" ? Buffer.from(data).swap16().toString("utf16le") : data.toString("utf8");
-  return text.replace(/^\uFEFF/, "").replace(/\x1b\[[0-9;]*m/g, "");
-}
 // Lines that say a check failed, or that no check ran at all.
 // "RED" and "All green: n, 0 checks" are how Remi Studio says it.
-const FAILED = /^\s*(not ok\b|FAIL\b|RESULT: FAIL|# fail [1-9]|# tests 0\b|RED\b|All green: \d+, 0 checks)/m;
+const FAILED = /^\s*(not ok\b|FAIL(ED|URE)?\b|RESULT: FAIL|# fail [1-9]|# tests 0\b|RED\b|All green: \d+, 0 checks)/m;
 
 // After a low mark, only files made since then can show the mend. 0: the last mark was not low.
 function lowSince(state) {
@@ -34,7 +31,10 @@ function lowSince(state) {
   return low && low.value < PASS_MARK ? Date.parse(last.at) : 0;
 }
 
-function look(ctx, rel, since, mended) {
+// What a person sends from another device keeps the date of that device, and was perhaps taken before the step was opened.
+const SENT = ["phone", "players"];
+
+function look(ctx, rel, since, mended, sent, beside) {
   const file = ctx.path(rel);
   const name = path.relative(ctx.game, file).split(path.sep).join("/");
   if (OWN.test(name)) throw new Error(`${name} is the Director's own record, not proof.`);
@@ -46,12 +46,27 @@ function look(ctx, rel, since, mended) {
   const type = fileType(name);
   if (!type) throw new Error(`${name} is no picture, film, test output or play log.`);
   // 2 seconds of slack: some disks keep times roughly.
-  if (stat.mtimeMs < since - 2000) throw new Error(`${name} is older than this step. Make it again now, from the game as it is.`);
-  if (stat.mtimeMs < mended - 2000) throw new Error(`${name} was made before the low mark. Mend the game, then make it again.`);
+  const old = stat.mtimeMs < since - 2000;
+  if (old && !sent) throw new Error(`${name} is older than this step. Make it again now, from the game as it is.`);
+  const early = stat.mtimeMs < mended - 2000;
+  if (early && (type === "test" || !beside)) throw new Error(`${name} was made before the low mark. Mend the game, then make it again.`);
   const data = fs.readFileSync(file);
   const start = START[name.split(".").pop().toLowerCase()];
   if (start && !start.test(data.subarray(0, 16).toString("hex"))) throw new Error(`${name} is not really a ${type}: its content is something else.`);
-  return { file: { path: name, type, bytes: data.length, sha256: sha256(data) }, failed: type === "test" && (FAILED.test(plain(data)) || !PASSED.test(plain(data))) };
+  return { early: early && name, old: old && name, file: { path: name, type, bytes: data.length, sha256: sha256(data) }, failed: type === "test" && (FAILED.test(plain(data)) || !PASSED.test(plain(data))) };
+}
+
+// A film shows the game as it was when it was filmed. When the game was changed after that, it shows another game.
+// Not asked of what was made on purpose before the change, of a design, and of what comes from other devices.
+function fromBefore(ctx, state, got) {
+  const dir = godotDir(ctx.game);
+  if (dir === null || [...SENT, "publish"].includes(state.step)) return;
+  const names = got.map((g) => g.file.path), own = dir ? `${dir}/` : "";
+  for (const { file, early } of got) {
+    if (early || /(^|\/)before\b[^/]*$/i.test(file.path) || file.path.startsWith(`${own}art/`)) continue;
+    const late = changedAfter(path.join(ctx.game, dir), fs.statSync(ctx.path(file.path)).mtimeMs);
+    if (late && !names.includes(own + late)) throw new Error(`${file.path} is older than your last change of the game (${own}${late}). Make it again, so that it shows the game as it is.`);
+  }
 }
 
 // A new place in director/proof/ for this step: `write` makes the file and throws when one is there.
@@ -85,7 +100,7 @@ function safe(ctx, step, file) {
 }
 
 // A film can only be heard when it holds a sound track. How each kind of file names one.
-const SOUND = { mp4: "soun", mov: "soun", webm: "A_", ogv: "vorbis", avi: "auds" };
+const SOUND = { mp4: "soun", m4v: "soun", mov: "soun", webm: "A_", ogv: "vorbis", avi: "auds" };
 const silent = (ctx, file) => {
   const word = SOUND[file.path.split(".").pop().toLowerCase()];
   return !word || !fs.readFileSync(ctx.path(file.path)).includes(word);
@@ -118,18 +133,29 @@ export default {
       const since = Date.parse(state.opened[state.step]) || 0;
       const mended = lowSince(state);
       // The files first: when one is refused, nothing is written.
-      const got = files.map((rel) => look(ctx, rel, since, mended));
+      // After a low mark a picture that was good may stay, beside a new one that shows the mend.
+      const seen = (rel) => ["picture", "film"].includes(fileType(rel));
+      const newer = files.some((rel) => { try { return seen(rel) && fs.statSync(ctx.path(rel)).mtimeMs >= mended - 2000; } catch { return false; } });
+      const got = files.map((rel) => look(ctx, rel, since, mended, SENT.includes(state.step), newer));
+      fromBefore(ctx, state, got);
       if (pasted !== undefined) got.push(look(ctx, keep(ctx, state.step, pasted), since, mended));
       const failed = got.some((g) => g.failed);
       state.proof.push({ step: state.step, at: ctx.now(), by, commit: ctx.commit(got.map((g) => g.file)), failed, files: got.map((g) => safe(ctx, state.step, g.file)) });
       forget(ctx, state.step); // so that nobody marks pictures of yesterday
       dropOld(ctx, state, state.step);
       keepOut(ctx, state);
+      const old = got.filter((g) => g.old).map((g) => g.old);
+      const dated = old.length ? `\nThe date of ${old.join(", ")} is older than this step. Ask the person whether it shows the game as it is now.` : "";
+      const early = got.filter((g) => g.early).map((g) => g.early);
+      const stays = early.length ? `\n${early.join(", ")} is from before the low mark. It counts only beside the new one.` : "";
+      const flat = state.step === "hero" && state.idea.dimension !== "3d" && got.filter((g) => g.file.type === "picture").length === 1 ? "\nThere is only one picture. The step asks for the three designs and for the hero in the running game." : "";
       const films = state.proof.at(-1).files.filter((f) => f.type === "film");
       const mute = state.step === "sound" && films.length && films.every((f) => silent(ctx, f)) ? "\nThere is no sound in this film. Hand in one that can be heard (look op=movie, needs ffmpeg)." : "";
       const kept = `Kept ${got.length} file(s) for the step ${state.step}.`;
-      if (failed) return `${kept}\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again.`;
-      return `${kept}${mute}\nA changed file or a new commit makes this proof invalid. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
+      const types = got.map((g) => g.file.type), lacks = (stepList(state).find((r) => r.id === state.step)?.proof ?? []).filter((p) => !types.includes(p));
+      const gap = lacks.length ? `\nStill missing for this step: ${lacks.join(", ")}. Hand in everything together, in one call.` : "";
+      if (failed) return `NOT COUNTED. ${kept}\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again. Only when a test of the starter asks for the starter's own map, and the agreed plan wants another room: change what it expects to what the plan says, take no check out, and tell the person.`;
+      return `${kept}${mute}${dated}${stays}${flat}${gap}\nA change of the game or of these files makes this proof old. Committing the same game is fine. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
     });
   },
 };

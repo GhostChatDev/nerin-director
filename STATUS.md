@@ -16,11 +16,33 @@
 - The last step gets the page for itch.io or the web ready (docs/publishing.md). phone.mjs starts the web build once.
   trailer.mjs cuts films of the game into a short trailer on the beat of its music, with ffmpeg only (docs/trailers.md).
 
+## Two scans for bugs and false alarms (2026-12-31)
+- tests/false_alarms.test.mjs and tests/second_scan.test.mjs hold what was found: about 20 right and normal things that were refused
+  or called old (photos of an iPhone, titles in other scripts, ordinary names, line ends of Windows, files of the Finder), and
+  the bugs: the robot asked for rooms that were not built yet, a trailer could be written over a film, two programs could write
+  at once after a crash, connecting again threw away a person's settings.
+- Windows and Mac were thought through and imitated on Linux, not tried.
+
+## Tried by five AIs that had never seen it (2026-12-31)
+Each got SKILL.md, an empty folder and the same task, and came as far as the first room. The marks are SIMULATED (an AI, no person), of 100.
+What each tripped over was mended before the next; what the fifth found is mended too, and nobody marked it after that.
+
+| | 1st | 2nd | 3rd | 4th | 5th |
+|---|---|---|---|---|---|
+| clear: what to do next | 72 | 80 | 84 | 84 | 82 |
+| right: is it true | 74 | 78 | 76 | 86 | 86 |
+| fair: refuses only what is wrong | 80 | 90 | 84 | 87 | 92 |
+| safe: records, files, words | 85 | 86 | 82 | 90 | 87 |
+| texts | 70 | 74 | 82 | 80 | 80 |
+
+Remi Studio's starter tests knew only the starter's own map; that is mended on a branch there. Baking one weapon still bakes all of them (3 minutes).
+tests/first_user.test.mjs holds what was mended.
+
 ## One real game
 - docs/one-real-game.md: a small whole game through every step, what broke in the Director and was mended, what was not checked.
 
 ## Tried
-- 133 tests: 132 pass, 1 skipped. The skipped one needs Godot 4.7 (NERIN_GODOT). It passed when run.
+- `npm test`: about 300 small tests. Those that need Godot, ffmpeg or the other studios skip themselves where these are not there.
 - A real run with Godot 4.7 on Linux: Remi Studio made the game in godot/, the feel tricks went in, its tests were
   green, a film frame sheet was handed in and judged, and the board was made.
 
@@ -55,10 +77,11 @@ Not proven:
 
 ## Weak
 - Code cannot know who really judged, whether a yes was really said, or whether a picture shows this game.
-- A change that is not committed makes proof stale. Not seen: `.import` and `.uid` files (Godot writes them), films,
-  `.log` and `.jsonl` files, hidden files, and what `.gitignore` hides (without git: folders with `.gdignore`), `film.png`
-  and the `shots/` folder of the Godot project.
-- A new file in the game after `hand_in` (a saved screenshot, a new Comet design) makes the proof stale, so hand in last.
+- Proof goes stale when the game changes, committed or not. Not a change: committing the very same game, changing something and
+  changing it back, and what is not the game: everything beside the Godot project, notes (`.md`), films, logs, hidden files,
+  what Godot, Windows and editors write by themselves, `film.png` and `shots/`. So a rule that only stands in a `.md` file is not seen.
+- What `.gitignore` hides is not seen either (without git: folders with `.gdignore`).
+- A new file inside the Godot project after `hand_in` makes the proof stale, so hand in last.
 - A film that comes out byte for byte the same after an unrelated change cannot be marked a second time.
 - The hero step asks for designs labelled A, B, C. Code does not check that the labels are there.
 - Only a runner has a mark for the feeling. In the other kinds only the plan step asks about it.

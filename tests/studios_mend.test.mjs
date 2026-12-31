@@ -26,7 +26,8 @@ function writes(line, file) {
   if (rel === "director/test.txt") return / test run .*> \S*director\/test\.txt$/.test(line);
   if (rel === "director/robot.txt") return / test run words=every_room .*> \S*director\/robot\.txt$/.test(line);
   if (rel === "director/page/CHECK.txt") return line.includes(" make_page ");
-  if (rel === "look_film/combo/film.png") return line.includes("look move move=combo");
+  const move = /^look_film\/(\w+)\/film\.png$/.exec(rel)?.[1];
+  if (move) return line.includes(`look move move=${move} `);
   if (rel === "art/hero_design.png") return /make_(pixel|sheet) .*"into":"art","as":"hero_design"/.test(line);
   return line.includes(` to=${rel} `);
 }

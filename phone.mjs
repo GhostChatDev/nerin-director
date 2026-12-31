@@ -21,7 +21,7 @@ const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 function chrome() {
   const env = process.env, pf = [env.PROGRAMFILES, env["PROGRAMFILES(X86)"], env.LOCALAPPDATA].filter(Boolean);
   const names = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge"];
-  const all = [env.NERIN_CHROME, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+  const all = [env.NERIN_CHROME, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
     ...pf.flatMap((p) => [path.join(p, "Google/Chrome/Application/chrome.exe"), path.join(p, "Microsoft/Edge/Application/msedge.exe")]),
     ...(env.PATH ?? "").split(path.delimiter).flatMap((d) => names.map((n) => path.join(d, n)))];
   return all.find((f) => f && fs.existsSync(f)) ?? null;
@@ -31,7 +31,9 @@ function chrome() {
 function serve(dir) {
   return new Promise((done) => {
     const server = http.createServer((ask, give) => {
-      const rel = decodeURIComponent(new URL(ask.url, "http://x").pathname).replace(/^\/+/, "") || "index.html";
+      let asked = new URL(ask.url, "http://x").pathname;
+      try { asked = decodeURIComponent(asked); } catch { /* a % that stands for itself */ }
+      const rel = asked.replace(/^\/+/, "") || "index.html";
       const file = path.join(dir, rel);
       if (!file.startsWith(dir + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return give.writeHead(rel === "favicon.ico" ? 204 : 404).end();
       give.writeHead(200, { "content-type": TYPES[path.extname(file).toLowerCase()] ?? "application/octet-stream" });
@@ -110,12 +112,13 @@ async function look({ say, heard }, url, [name, wide, high], save) {
   const after = await shot("2-tapped");
   await finger("touchStart", [wide * 0.15, high * 0.8], [wide * 0.85, high * 0.8]);
   await wait(1000);
-  await shot("3-two-fingers");
+  const third = await shot("3-two-fingers");
   await finger("touchEnd");
-  const seen = Math.min(await colours(before), await colours(after));
+  // A dark start or a fade after the tap is no empty game. One that stays empty is.
+  const seen = Math.max(await colours(after), await colours(third));
   heard.delete(hear);
   await say("Target.closeTarget", { targetId });
-  return { view: name, wide, high, seconds, colours: seen, changed: before !== after, errors: [...new Set(errors.map((e) => String(e).replace(/\s+/g, " ").slice(0, 200)))].slice(0, 5) };
+  return { view: name, wide, high, seconds, colours: seen, changed: before !== after || after !== third, errors: [...new Set(errors.map((e) => String(e).replace(/\s+/g, " ").slice(0, 200)))].slice(0, 5) };
 }
 
 export function verdict(views) {

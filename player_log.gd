@@ -91,8 +91,8 @@ func _write(event: String) -> void:
 	_file.flush()
 
 
-# Room names keep letters, numbers, spaces, - _ and dot only, at most 40.
+# Room names keep letters and numbers of any language, spaces, - _ and dot only, at most 40.
 func _plain(text: String) -> String:
-	var keep := RegEx.create_from_string("[^A-Za-z0-9 _.-]").sub(text, "", true)
+	var keep := RegEx.create_from_string("[^\\p{L}\\p{M}\\p{N} _.-]").sub(text, "", true)
 	keep = RegEx.create_from_string(" +").sub(keep, " ", true).strip_edges().left(40)
 	return keep if keep != "" else "room"

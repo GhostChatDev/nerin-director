@@ -20,6 +20,7 @@
 | last third | the quickest cuts, then the last blow |
 | end | the name, 2 to 4 seconds |
 
+It never writes over a film it did not make itself, and the old trailer stays until the new one is ready.
 Film the game without its own music, or two tunes play at once. Only real play: nothing made prettier than the game is.
 `bpm: "auto"` hears the beat from the music. It can take the half or the double of it: listen once.
 

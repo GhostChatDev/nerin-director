@@ -16,6 +16,7 @@ Node 22 standard library only. No AI call, no network. Writes only inside the `-
 | `lib/board.mjs` `lib/board_page.mjs` `lib/own.mjs` | the owner's page; files replaced only while unedited |
 | `lib/robot.mjs` `robot/*.gd` | the robot next_step puts into the game: it enters a room (`enter_room(n)`), plays it to film it, and tests every room |
 | `docs/index.html` `docs/page/` | the public page, for GitHub Pages from the folder `docs`; loads nothing from other places (`docs/page/NOTICE.md`) |
+| `lib/words.mjs` | text as people and Windows save it; what a claim nobody can check sounds like |
 | `lib/tidy.mjs` | what of the films stays on the disk and in git |
 | `tools/*.mjs` | the eleven tools |
 | `player_log.gd` | the play log script for a Godot 4 game |
@@ -50,7 +51,8 @@ Check every argument yourself: the server only makes sure `args` is an object.
 | `ctx.writeOwn(rel, text)` | replaces a file the Director makes itself, only in `director/` |
 | `ctx.read()` | the state, to look at |
 | `ctx.change(fn)` | `fn(state)` changes it, then it is saved whole; a throw saves nothing. Do not nest, do not await inside |
-| `ctx.commit(arriving)` | which game this is: the newest git commit (commits that touch only `director/` are passed over), then `~` and a digest of what is not committed (`lib/changes.mjs`). Without git, a digest of the Godot project's files. `arriving`: proof files being handed in now |
+| `ctx.sameGame(then)` | is the game still what it was at `then`, a value of `ctx.commit()`? Also after it was only committed |
+| `ctx.commit(arriving)` | which game this is: the newest git commit (commits that touch nothing of the game are passed over), then `~` and a digest of what is not committed (`lib/changes.mjs`). Without git, a digest of the Godot project's files. `arriving`: proof files being handed in now |
 | `ctx.now()` | time as ISO text |
 
 Binary files: `fs.readFileSync(ctx.path(rel))`.
@@ -84,7 +86,7 @@ A mark also holds `commit` and `sameGame` (better than a low mark with the same 
   fingerprint. `director/.gitignore` keeps copies, `judge-view/` and `page/` out of git, unless the person has one of their own.
 - In the sound step a film without a sound track is said. The step then waits for the person's yes.
 - Refuse when `state.step` is null (say: call next_step).
-- Each file: `ctx.path`, a real file, not empty, modified after `state.opened[state.step]` (allow 2 seconds).
+- Each file: `ctx.path`, a real file, not empty, modified after `state.opened[state.step]` (allow 2 seconds; in the steps phone and players it is only said, those files come from other devices).
   `type = fileType(rel)` (records.mjs; `film.png`, the frame sheet of Remi Studio, is a film); refuse null. `sha256 = sha256(bytes)`.
 - A test file passes only with a line `All green: n, m checks` (n, m above 0) or `RESULT: PASS`, and no line that
   starts with `not ok`, `FAIL` or `RED`; else `failed: true`. Colour codes and UTF-16 are read.

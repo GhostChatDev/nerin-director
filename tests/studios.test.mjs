@@ -67,7 +67,9 @@ test("MCP apps get Comet pointed at the Godot project", (t) => {
 test("next_step prints whole command lines in a terminal, and tool names over MCP", async (t) => {
   const game = tmpGame(t), from = fakes(t);
   assert.equal(connect(["ghost-code", "--game", game, "--from", from, "--write"]).status, 0);
-  const first = node([path.join(ROOT, "studio.mjs"), "next_step"], game).stdout;
+  const short = node([path.join(ROOT, "studio.mjs"), "next_step"], game).stdout;
+  assert.ok(lines(short).includes("node director/go.mjs director start_game @director/idea.json"), short);
+  const first = node([path.join(ROOT, "studio.mjs"), "next_step", "--game", game], path.dirname(game)).stdout; // from anywhere else: whole lines
   const start = `node ${q(path.join(ROOT, "studio.mjs"))} start_game ${q(`@${path.join(game, "director/idea.json")}`)} --game ${q(game)}`;
   assert.ok(lines(first).includes(start), first);
   assert.ok(lines(first).some((l) => l.includes(path.join(from, "ghost-game-skills/studio.mjs")) && l.includes(" get_skill ")), first);

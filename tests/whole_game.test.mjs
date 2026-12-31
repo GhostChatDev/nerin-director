@@ -67,9 +67,10 @@ const ring = (game, rel, after, when) => edit(game, rel, after, `${after}\tif ${
 
 // What the rooms step asks for: the game starts room n. This tiny game is one place, so a later room begins further on in it.
 const ENTER = {
-  "2d": ["func _go_on() -> void:\n", "func enter_room(n: int) -> void:\n\tmode = Mode.LOST\n\tstart()\n\tif n > 1:\n\t\troom.hero.place(room.map.spawn(str(n - 1)))\n\n\n"],
-  "3d": ["func _physics_process(delta: float) -> void:\n", "func enter_room(n: int) -> void:\n\tmode = \"lost\"\n\tstart()\n\tif n > 1:\n\t\thero.position = land.spots[str(n - 1)][0] + Vector3(0, 0.1, 0)\n\n\n"],
+  "2d": ["func _go_on() -> void:\n", "const BUILT: int = 2\n\n\nfunc enter_room(n: int) -> void:\n\tif n > BUILT:             # a room that is not built yet does not start\n\t\treturn\n\tmode = Mode.LOST\n\tstart()\n\tif n > 1:\n\t\troom.hero.place(room.map.spawn(str(n - 1)))\n\n\n"],
+  "3d": ["func _physics_process(delta: float) -> void:\n", "const BUILT: int = 2\n\n\nfunc enter_room(n: int) -> void:\n\tif n > BUILT:\n\t\treturn\n\tmode = \"lost\"\n\tstart()\n\tif n > 1:\n\t\thero.position = land.spots[str(n - 1)][0] + Vector3(0, 0.1, 0)\n\n\n"],
 };
+const built = (game) => edit(game, "game/main.gd", "const BUILT: int = 2", "const BUILT: int = 3");
 const enterable = (game, dimension) => edit(game, "game/main.gd", ENTER[dimension][0], ENTER[dimension][1] + ENTER[dimension][0]);
 
 const CHANGES = {
@@ -92,6 +93,7 @@ const CHANGES = {
       stage(g);
     },
     boss(g) {
+      built(g);
       engine(g, "-s", "tools/studio.gd", "--", "foe", "eater", "walker");
       const file = path.join(g, "godot/game/cast.json"), cast = JSON.parse(fs.readFileSync(file, "utf8"));
       Object.assign(cast.foes.eater, { at: [55, 21], data: { hp: 30 } });
@@ -107,7 +109,7 @@ const CHANGES = {
     },
     look(g) { edit(g, "game/data.gd", '"grass": Color("#86c765")', '"grass": Color("#6fae7a")'); },
     "rooms-2"(g) { enterable(g, "3d"); edit(g, "game/data.gd", '"..........o.............",', '"..........o......L......",'); },
-    boss(g) { edit(g, "game/data.gd", '"..H..f...2...B.....C....",', '"..H..f...2...B..f..C....",'); },
+    boss(g) { built(g); edit(g, "game/data.gd", '"..H..f...2...B.....C....",', '"..H..f...2...B..f..C....",'); },
     sound(g) { edit(g, "game/data.gd", 'const MUSIC: String = "town"', 'const MUSIC: String = ""'); },
   },
 };
@@ -165,16 +167,16 @@ function walk(t, dimension, game, most) {
       changed = true;
     };
     for (const command of commands) {
-      const director_ = command.startsWith(director);
+      const director_ = command.startsWith(director) || command.startsWith("node director/go.mjs director ");
       // The change comes before Remi Studio looks at the game. For the look: between the picture before and after.
-      if (command.includes(roots.remi) && !/ (help|studio) /.test(command) && fs.existsSync(path.join(game, "godot/project.godot"))) {
-        if (id !== "look" || (command.includes(" game start ") && ++starts === 2)) make();
+      if ((command.includes(roots.remi) || command.startsWith("node director/go.mjs remi ")) && !/ (help|studio) /.test(command.replace("director/go.mjs", "")) && fs.existsSync(path.join(game, "godot/project.godot"))) {
+        if (id !== "look" || (/ game start( |$)/.test(command) && ++starts === 2)) make();
       }
       if (director_) {
         if (command.includes(" start_game @")) write(d(id === "plan" ? "plan.json" : "idea.json"), id === "plan" ? PLAN : IDEA[dimension]);
-        if (command.includes(" person_says ")) write(d("said.json"), YES);
-        if (command.includes(" save_mark ")) write(d("marks.json"), MARKED);
-        if (command.includes(" hand_in ")) {
+        if (/ person_says( |$)/.test(command)) write(d("said.json"), YES);
+        if (/ save_mark( |$)/.test(command)) write(d("marks.json"), MARKED);
+        if (/ hand_in( |$)/.test(command)) {
           make();
           save(game, id);
           if (command.includes("proof.json")) write(d("proof.json"), { by: `${SIM} person`, files: files ?? picture(game, id) });
@@ -182,14 +184,14 @@ function walk(t, dimension, game, most) {
       }
       const said = run(command);
       // player_numbers as printed copies the logger and asks for the logs: here they are, and say what they are.
-      if (director_ && command.includes(" player_numbers ")) {
+      if (director_ && / player_numbers( |$)/.test(command)) {
         fs.mkdirSync(path.join(game, "logs"), { recursive: true });
         fs.writeFileSync(path.join(game, "logs/sim.jsonl"), [1, 2, 3].map((n) => JSON.stringify({ run: `${SIM}-${n}`, room: "room1", event: "end", seconds: 90 })).join("\n"));
         files = ["logs/sim.jsonl"];
         run(`${director} player_numbers '${JSON.stringify({ files })}' --game ${game}`);
       }
       // make_page as printed writes the list. A person fills it in; here it is made up, and says so. Then it is asked again.
-      if (director_ && command.includes(" make_page ")) {
+      if (director_ && / make_page( |$)/.test(command)) {
         assert.match(said, /I wrote director\/page\.json/);
         page(game, d("page.json"));
         const ready = run(command);
@@ -201,10 +203,10 @@ function walk(t, dimension, game, most) {
         const bytes = fs.readdirSync(path.join(game, "godot/build")).reduce((sum, f) => sum + fs.statSync(path.join(game, "godot/build", f)).size, 0);
         t.diagnostic(`the web build weighs ${(bytes / 1e6).toFixed(1)} MB`);
       }
-      if (director_ && command.includes(" next_step ")) out = said;
+      if (director_ && / next_step( |$)/.test(command)) out = said;
     }
     // FINISHED prints its own commands: the board, and the rest of them.
-    if (/^FINISHED$/m.test(out)) for (const c of out.split("\n").filter((l) => l.includes(" show_board "))) run(c.trim());
+    if (/^FINISHED$/m.test(out)) for (const c of out.split("\n").filter((l) => / show_board( |$)/.test(l))) run(c.trim());
   }
   assert.ok(fs.existsSync(d("board.html")) || most, "the board");
   for (const s of slow) t.diagnostic(`OVER 100 SECONDS: ${s}`);
@@ -370,9 +372,14 @@ async function overMcp(t, dimension, game) {
     for (const tool of ["check_recipe", "look"]) await call("comet", tool, { recipe: FLAT });
     await call("comet", "change_part", { recipe: FLAT, part: "scarf", changes: { colour: "#f0a02c" } });
     await call("comet", "make_pixel", { recipe: FLAT, into: "art", as: "hero_design" });
-    shown = "godot/art/hero_design.png";
+    // The judge has to see the hero that is played, too.
+    await remi("game", "start");
+    await remi("game", "input", { do: "tap jump" });
+    await remi("game", "step", { n: 60 });
+    await remi("game", "shot", { to: "shots/hero.png" });
+    shown = ["godot/art/hero_design.png", "godot/shots/hero.png"];
   }
-  await proof([shown]);
+  await proof([shown].flat());
   await judged();
   await call("director", "person_says", YES);
   await next();
@@ -385,13 +392,17 @@ async function overMcp(t, dimension, game) {
   await remi("game", "input", { do: "tap jump at 40" });
   await remi("game", "step", { n: 60 });
   await remi("game", "shot", { to: "shots/room.png" });
-  await tests();
+  const green = await tests();
   if (dimension === "3d") shown = await film("shots/film.png");
   else {
     await call("remi", "look", { op: "move", move: ["combo"] });
-    shown = "godot/look_film/combo/film.png";
+    // The Director's robot plays up to a foe that warns.
+    await remi("game", "eval", { code: 'load("res://nerin/robot.gd").play(scene, 1)' });
+    await remi("game", "until", { code: 'load("res://nerin/robot.gd").ready(scene)', n: 1200 });
+    await remi("game", "strip", { count: 12, every: 6, to: "shots/film-1.png" });
+    shown = ["godot/look_film/combo/film.png", "godot/shots/film-1.png"];
   }
-  await proof(["godot/shots/room.png", shown]);
+  await proof(["godot/shots/room.png", shown].flat(), { test_output: green });
   await judged();
   await call("director", "person_says", YES);
   await next();

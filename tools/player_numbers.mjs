@@ -2,10 +2,11 @@
 import fs from "node:fs";
 import { godotDir } from "../lib/project.mjs";
 import { sha256 } from "../lib/records.mjs";
+import { plain } from "../lib/words.mjs";
 
 const LOGGER = "nerin/player_log.gd";
 // Logs come from other people's devices: only short plain words get through to the AI.
-const WORD = /^[A-Za-z0-9 _.-]{1,40}$/;
+const WORD = /^[\p{L}\p{M}\p{N} _.-]{1,40}$/u;
 const MOST = 5_000_000;
 
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
@@ -84,8 +85,8 @@ export default {
     const used = new Map(), events = new Map();
     let badLines = 0;
     for (const rel of files) {
-      const text = ctx.readText(rel, MOST);
-      if (text === null) throw new Error(`There is no file ${rel} in your game.`);
+      if (ctx.readText(rel, MOST) === null) throw new Error(`There is no file ${rel} in your game.`);
+      const text = plain(fs.readFileSync(ctx.path(rel)));
       const hash = sha256(text);
       if (used.has(hash)) continue; // the same log twice
       used.set(hash, rel);
