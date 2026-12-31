@@ -14,7 +14,7 @@ const OTHERS = {
   "Remi Studio": [at("NERIN_REMI", path.resolve("../remi-2d-and-3d-studio")), "tools/godot/server.mjs", () => []],
 };
 const EXT = { picture: "png", film: "gif", test: "txt" };
-const ORDER = ["grayboxes", "hero", "first-room", "look", "rooms-2-3", "rooms-4", "boss", "sound", "robot-test", "phone", "players"];
+const ORDER = ["grayboxes", "hero", "first-room", "look", "rooms-2-3", "rooms-4", "boss", "sound", "robot-test", "phone", "players", "publish"];
 
 test("a tiny game from the first words to the board", async (t) => {
   const game = tmpGame(t);
@@ -26,7 +26,7 @@ test("a tiny game from the first words to the board", async (t) => {
 
   const ask = serve(t, SERVER, ["--game", game]);
   await ask("initialize", { protocolVersion: "2025-03-26" });
-  assert.equal((await ask("tools/list")).result.tools.length, 10);
+  assert.equal((await ask("tools/list")).result.tools.length, 11);
   const call = async (name, args = {}) => {
     const got = (await ask("tools/call", { name, arguments: args })).result;
     return { text: got.content[0].text, error: !!got.isError };
@@ -151,7 +151,7 @@ test("a tiny game from the first words to the board", async (t) => {
   // the board and the person's words
   assert.match(await ok("show_board"), /Now: Finished/);
   const board = fs.readFileSync(path.join(game, "director/board.html"), "utf8");
-  for (const has of ["Lamp Road", "13 of 13 steps done", "a wind up before the strike", "yes, players is good"]) assert.match(board, new RegExp(has));
+  for (const has of ["Lamp Road", "14 of 14 steps done", "a wind up before the strike", "yes, players is good"]) assert.match(board, new RegExp(has));
   assert.doesNotMatch(board, /<script|https?:\/\//);
   assert.ok(fs.readFileSync(path.join(game, "director/PERSON.md"), "utf8").includes(`> ${words}`));
 

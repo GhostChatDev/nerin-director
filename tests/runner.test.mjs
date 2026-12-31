@@ -69,7 +69,7 @@ test("a person's own change of ROAD.md is what is checked, and a changed road mu
 
 test("the steps of a runner are road pieces, speed and the end of a run, with a feeling mark", () => {
   const rows = stepList({ idea: RUN, plan: { rooms: 5 } });
-  assert.deepEqual(rows.map((r) => r.id), ["idea", "plan", "grayboxes", "hero", "first-road", "look", "road-2-3", "road-4-5", "speed", "sound", "robot-test", "phone", "players"]);
+  assert.deepEqual(rows.map((r) => r.id), ["idea", "plan", "grayboxes", "hero", "first-road", "look", "road-2-3", "road-4-5", "speed", "sound", "robot-test", "phone", "players", "publish"]);
   for (const row of rows) {
     roomless([row.id, row.title, row.what, row.why, row.done].join(" "), row.id);
     assert.ok(!row.read?.includes("boss-fight-design"), row.id);

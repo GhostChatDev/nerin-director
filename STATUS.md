@@ -1,16 +1,20 @@
 # Status
 
 ## Built
-- One local MCP server with ten tools: start_game, check_plan, next_step, hand_in, judge, save_mark, person_says,
-  player_numbers, learn, show_board. Code only: no AI call, no network, no packages.
-- studio.mjs: the same ten tools as one plain command, for Ghost Code and every agent with a terminal. SKILL.md tells it the way.
+- One local MCP server with eleven tools: start_game, check_plan, next_step, hand_in, judge, save_mark, person_says,
+  player_numbers, make_page, learn, show_board. Code only: no AI call, no network, no packages.
+- studio.mjs: the same eleven tools as one plain command, for Ghost Code and every agent with a terminal. SKILL.md tells it the way.
 - connect.mjs puts all four studios into claude-code, claude-desktop, cursor or vscode, and takes them out again.
   connect update brings the fetched studios up to date, by fast forward only. A linked Node is written as the link.
   For ghost-code it writes director/STUDIOS.md; next_step in a terminal prints whole command lines.
-- Twelve or more steps from idea to players, each passed only with proof, marks and your yes where needed.
+- Thirteen or more steps from idea to the page of the game, each passed only with proof, marks and your yes where needed.
 - The owner's page: director/board.html. A play log script for Godot 4.
 - An endless runner plans road pieces, speed stages and what ends a run (director/ROAD.md), and is marked for feeling.
 - In 3D and in a runner, every picture and film is of the run, past the title screen.
+- The last step gets the page for itch.io or the web ready (docs/publishing.md). phone.mjs starts the web build once.
+
+## One real game
+- docs/one-real-game.md: a small whole game through every step, what broke in the Director and was mended, what was not checked.
 
 ## Tried
 - 133 tests: 132 pass, 1 skipped. The skipped one needs Godot 4.7 (NERIN_GODOT). It passed when run.

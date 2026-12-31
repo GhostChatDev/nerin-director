@@ -110,7 +110,14 @@
       "use": { "director": ["player_numbers", "person_says", "learn"] },
       "read": ["feel-playtest"],
       "done": "Logs of real players are read and the person says yes to what comes next.",
-      "proof": ["data"], "yes": true }
+      "proof": ["data"], "yes": true },
+    { "id": "publish", "title": "Get its page ready", "studio": "director",
+      "what": "Make the web build again from the game as it is now, and start it once with phone.mjs. Call make_page: it writes director/page.json, the list for a page on itch.io or the web. Fill it in with the person: words, controls, pictures, licences, credits. Only the person answers what is in the game (age) and where AI was used. Call make_page until it says READY. It lays the finished package in director/page and never uploads: the person presses the last button, with their own account.",
+      "why": "A game that nobody can find or start is not finished.",
+      "use": { "remi": ["project op=export"], "director": ["make_page", "person_says"] },
+      "read": ["itch-publish", "trailer-and-store-pictures"],
+      "done": "make_page says READY, and the person has seen the package and says yes to it.",
+      "proof": ["test"], "yes": true }
   ],
   "mend": {
     "hero": { "what": "Make the hero clearer: bigger simple shapes, check it as a black shape, stronger difference from the place.", "why": "The weakest mark decides how good the game feels.", "studio": "comet", "use": { "comet": ["look", "change_part"] }, "deep": { "use": { "comet": ["change_hero"] } }, "read": ["character-design-for-games"], "done": "New pictures or film, marked 7 or more." },

@@ -113,6 +113,13 @@ A mark also holds `commit` and `sameGame` (better than a low mark with the same 
   Say in plain words where players fall, stop and how long they play, and on how many runs it stands.
 - The GDScript is copied into the game with `ctx.writeNew`; it writes only on the device: no name, no sending.
 
+**make_page** `{}`
+- First call: writes `director/page.json` (`starter` in `lib/page.mjs`). Later calls check it: `lib/page.mjs` (words, pictures, age, AI, licences),
+  `lib/build.mjs` (the web build, its number, is it older than the game), `director/phone/phone.json` (written by `phone.mjs`, for that very build).
+- Nothing missing: lays the package in `director/page` (`lib/zip.mjs`, no package needed) and `CHECK.txt`, which is the proof of the step.
+  One thing missing: no package, and an old `CHECK.txt` goes. Never a network call. docs/publishing.md.
+- `phone.mjs` is a program of its own, never loaded by the server: it drives a browser of this computer over 127.0.0.1.
+
 **learn** `{ step, lesson, measure, before, after }`
 - Keep only with proof: two marks, or two sets of numbers read at two commits of the game, for a step that was built. Add to `state.lessons` and `director/LESSONS.md`.
   Proposes only; never changes `steps.json`.

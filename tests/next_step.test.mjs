@@ -139,7 +139,7 @@ test("rooms two by two, then boss to players, then finished", (t) => {
     seen.push(ctx.read().step);
     handIn(ctx, ["picture", "film", "test", "data"]); mark(ctx, ALL); say(ctx, "good", "yes");
   }
-  assert.deepEqual(seen, ["grayboxes", "hero", "first-room", "look", "rooms-2-3", "rooms-4", "boss", "sound", "robot-test", "phone", "players"]);
+  assert.deepEqual(seen, ["grayboxes", "hero", "first-room", "look", "rooms-2-3", "rooms-4", "boss", "sound", "robot-test", "phone", "players", "publish"]);
   assert.match(step(ctx), /^FINISHED/);
 });
 
