@@ -15,10 +15,20 @@ did not build the game and saw only the pictures and films. It was never told wh
 | Idea, plan | none | passed, yes SIMULATED |
 | Gray boxes | weight 60 to 70, hits 70 to 70 | passed |
 | Hero | clear 70 to 90, own idea 60 to 90 | passed, yes SIMULATED |
-| Room 1 | hero 90, weight 70 to 90, hits 80 to 90, place 70 to 90, fair 70 to 90, own 80 to 90 | marks reached, yes not yet recorded |
-| Look, rooms 2 and 3, boss, sound, robot test, phone, players | | not done as steps yet; first versions of all four rooms are built |
+| Room 1 | hero 90, weight 70 to 90, hits 80 to 90, place 70 to 90, fair 70 to 90, own 80 to 90 | passed, yes SIMULATED |
+| Look | place 90, fits together 80 to 90 | passed |
+| Rooms 2 and 3 | weight 70 to 90, hits 70 to 90, place 80 to 90, fair 60 to 90 | passed |
+| Boss | hero 80 to 90, weight 80 to 90, hits 80 to 90, place 80 to 90, fair 70 to 90, own 90 | passed, yes SIMULATED |
+| Sound | none | passed; measured, heard by nobody |
+| Robot test | 3193 checks, none failed | passed; a robot also plays all four rooms from the title in one go |
+| Phone | none | passed in a phone-sized browser with two touches at once, yes SIMULATED |
+| Players | none | passed with three logs of a robot, SIMULATED |
 
-![Room 1 played by a test robot, two pictures a second](one-real-game/room-1-film.jpg)
+**Finished: 12 of 12 steps.** Four rooms, a boss with three attacks, an ending, four tunes, a web build.
+
+![Rooms 2, 3 and the boss room, and the end](one-real-game/rooms-2-to-4.png)
+![The boss, played by a test robot, two pictures a second](one-real-game/boss-film.jpg)
+![In a phone-sized browser](one-real-game/phone.png)
 
 ## What broke in the Director, and was mended
 1. `add_feel_tricks` changes the game, but was printed after the film and the test run: the proof was of another game.
@@ -28,6 +38,17 @@ did not build the game and saw only the pictures and films. It was never told wh
 3. The judge's brief did not say how to read a film that is a sheet of cells. The judge took the still cells before the
    button press for a slow start, and marked it down. Now the brief says it.
 4. The 2D hero step showed the judge only a flat drawing, never the hero in the running game. Now it asks for both.
+5. New proof left the judge's copies of the old proof in place. When the new proof was refused, a judge was shown the
+   pictures of the day before (and noticed it). Now new proof takes the old copies away.
+6. Only a file named exactly `film.png` counted as a film. A boss fight needs more than one sheet. Now `film-1.png`,
+   `film-2.png` and so on count too.
+
+## Known in the Director, not mended
+- The boss step still prints a film of the hero's combo; only a note says to film the boss instead.
+- The sound step asks that somebody heard every sound, but nothing asks for that yes.
+- The robot step prints Remi Studio's `test playtest`, which knows only the first room. This game brought a robot of its
+  own for the others.
+- Every film handed in is copied into the records. With the records in git, this small game's folder grew to 220 MB.
 
 ## Found in other studios, not changed there
 - Remi Studio, `game/arm.gd`: a long weapon is turned by up to 120 degrees so that it does not dip into the ground. With
