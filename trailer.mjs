@@ -60,7 +60,8 @@ function cut(ctx, plan, [wide, high], out, tall) {
       const fill = tall
         ? `split[a${i}][b${i}];[a${i}]scale=${wide}:${high}:force_original_aspect_ratio=increase,crop=${wide}:${high},boxblur=24:2,eq=brightness=-0.2[c${i}];[b${i}]crop=min(iw\\,ih*1.2):ih:(iw-ow)*${focus}:0,scale=${wide}:-2:flags=${flags}[d${i}];[c${i}][d${i}]overlay=0:(H-h)/2`
         : `scale=${wide}:${high}:force_original_aspect_ratio=increase:flags=${flags},crop=${wide}:${high}:(iw-ow)*${focus}:(ih-oh)/2`;
-      const pics = [`fps=${fps}`, fill, "setsar=1"];
+      const slow = title ? 1 : Math.min(Math.max(s.slow ?? 1, 1), 2); // 2: half as fast, for the one moment that is over too soon
+      const pics = [...(slow > 1 ? [`setpts=${slow}*PTS`] : []), `fps=${fps}`, fill, "setsar=1"];
       const words = (s.words ?? "").trim();
       if (words && !s.over) pics.push(letters(dir, `w${i}.txt`, words, { size: Math.round(high / (tall ? 24 : 12)), y: tall ? "h*0.82" : "h*0.86", font }));
       if (title && !source) pics.push(letters(dir, "title.txt", s.title ?? "", { size: Math.round(high / (tall ? 18 : 8)), y: "h*0.45", font }));
@@ -71,7 +72,7 @@ function cut(ctx, plan, [wide, high], out, tall) {
       const over = s.over ? ["-i", ctx.path(s.over)] : [];
       const laid = over.length ? `[b];[2:v]scale=${tall ? Math.round(wide * 0.75) * 2 : wide}:-2:flags=${flags}[o];[b][o]overlay=(W-w)/2:${tall ? "H*0.83-h*0.92" : "H-h"}` : "";
       const heard = !title && facts(ctx.path(s.film)).sound;
-      const sound = `aresample=${RATE},aformat=channel_layouts=stereo,volume=${heard ? s.sound ?? 1 : 0},apad,atrim=0:${long},afade=t=in:d=0.01,afade=t=out:st=${Math.max(long - 0.03, 0)}:d=0.03`;
+      const sound = `${slow > 1 ? `atempo=${1 / slow},` : ""}aresample=${RATE},aformat=channel_layouts=stereo,volume=${heard ? s.sound ?? 1 : 0},apad,atrim=0:${long},afade=t=in:d=0.01,afade=t=out:st=${Math.max(long - 0.03, 0)}:d=0.03`;
       run("ffmpeg", ["-y", ...input, "-f", "lavfi", "-t", `${long + 1}`, "-i", `anullsrc=r=${RATE}:cl=stereo`, ...over, "-filter_complex", `[0:v]${pics.join(",")}${laid}[v];[${heard ? "0:a" : "1:a"}]${sound}[a]`,
         "-map", "[v]", "-map", "[a]", "-frames:v", `${s.frames}`, "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", made], dir);
       return `file ${made}`;
@@ -96,7 +97,8 @@ function main() {
   if (raw === null) {
     ctx.writeOwn(LIST, `${JSON.stringify(starter(ctx.read().idea?.title), null, 2)}\n`);
     console.log(`I wrote ${LIST}, the list of shots. Fill it in, then call this again:
-- shots: film (a film of your running game), from (the second where it begins), beats (how long), kind (${KINDS.join(", ")}), words (few, or none), sound (0 to 1), focus.
+- shots: film (a film of your running game), from (the second where it begins), beats (how long), kind (${KINDS.join(", ")}), words (few, or none), sound (0 to 1), focus,
+  slow (1 to 2: for the one moment that is over too soon).
   over: the words as a clear picture of the size of the film, in the letters of your game; words then only says what stands there.
   The first shot is the best blow of the game. The shot of kind special, what only this game has, comes before second 8. No logo in front.
 - music: a file of your own, or one whose licence allows adverts. bpm: its beats a minute, or auto. first: the second of its first beat.
@@ -117,7 +119,7 @@ Film the game without its own music, so that only the hits are heard under the m
     const rel = s.kind === "title" ? s.picture : s.film;
     if (!rel) continue;
     if (!fs.existsSync(ctx.path(rel))) { bad.push(`There is no file ${rel}.`); continue; }
-    const f = facts(ctx.path(rel)), need = s.from + s.frames / plan.fps;
+    const f = facts(ctx.path(rel)), need = s.from + s.frames / plan.fps / Math.min(Math.max(s.slow ?? 1, 1), 2);
     if (s.kind !== "title" && (!f.film || f.seconds < need - 0.05)) bad.push(`Shot ${i + 1}: ${rel} has ${f.seconds.toFixed(1)} s, and the shot goes on to ${need.toFixed(1)}.`);
   }
   if (plan.music && !fs.existsSync(ctx.path(plan.music))) bad.push(`There is no file ${plan.music}.`);

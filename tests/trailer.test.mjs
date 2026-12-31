@@ -84,6 +84,8 @@ test("a real small trailer: its length, its cuts where the beat is, and no priva
   assert.match(run().stderr, /There is no file none\.png/);
   save({ shots: [{ ...plan.shots[0], from: 3.9 }] });
   assert.match(run().stderr, /red\.mp4 has 4\.0 s, and the shot goes on to 4\.9/);
+  save({ shots: [{ ...plan.shots[0], from: 3.4, slow: 2 }] });         // half as fast: half as much of the film is needed
+  assert.match(run().stdout, /CUT: .*3\.0 s/);
   save({ music: "../secret.wav" });
   assert.match(run().stderr, /I do not take this path/);
   return undefined;

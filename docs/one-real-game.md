@@ -23,8 +23,11 @@ did not build the game and saw only the pictures and films. It was never told wh
 | Robot test | 3193 checks, none failed | passed; a robot also plays all four rooms from the title in one go |
 | Phone | none | passed in a phone-sized browser with two touches at once, yes SIMULATED |
 | Players | none | passed with three logs of a robot, SIMULATED |
+| Its page | list READY, package made, nothing uploaded | passed, yes SIMULATED |
 
-**Finished: 12 of 12 steps.** Four rooms, a boss with three attacks, an ending, four tunes, a web build.
+**Finished: 13 of 13 steps.** Four rooms, a boss with three attacks, an ending, four tunes, a web build, a page ready to go up
+([publishing.md](publishing.md)) and a trailer of 22 seconds ([trailers.md](trailers.md): hook 70 to 90, clear 80 to 90, own idea 80 to 90, words 70 to 90,
+end 80 to 90, all SIMULATED).
 
 ![Rooms 2, 3 and the boss room, and the end](one-real-game/rooms-2-to-4.png)
 ![The boss, played by a test robot, two pictures a second](one-real-game/boss-film.jpg)
@@ -43,10 +46,10 @@ did not build the game and saw only the pictures and films. It was never told wh
 6. Only a file named exactly `film.png` counted as a film. A boss fight needs more than one sheet. Now `film-1.png`,
    `film-2.png` and so on count too.
 7. The play log script used `Crypto`, which small web builds leave out. With the log switched on, the web build stopped
-   at its start. The tests in Godot itself saw nothing; only starting the web build showed it. Now it uses plain chance.
+   at its start. The tests in Godot itself saw nothing; only starting the web build showed it. Now it uses plain chance, and the
+   last step starts the newest web build once more.
 
 ## Known in the Director, not mended
-- The phone step comes before the play log goes into the game, and nothing asks to start the web build again after that.
 - The boss step still prints a film of the hero's combo; only a note says to film the boss instead.
 - The sound step asks that somebody heard every sound, but nothing asks for that yes.
 - The robot step prints Remi Studio's `test playtest`, which knows only the first room. This game brought a robot of its
@@ -54,6 +57,7 @@ did not build the game and saw only the pictures and films. It was never told wh
 - Every film handed in is copied into the records. With the records in git, this small game's folder grew to 220 MB.
 
 ## Found in other studios, not changed there
+- Remi Studio has no LICENSE file, and its kit goes into every game made with it. Its owner should choose one.
 - Remi Studio, `game/arm.gd`: a long weapon is turned by up to 120 degrees so that it does not dip into the ground. With
   something hanging from it, it spins in the middle of a blow.
 - Remi Studio, `tools/pictures/arms.py` bakes all 14 weapons on one processor: about 3 minutes for a change of one.
