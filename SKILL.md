@@ -3,7 +3,7 @@ name: nerin-director
 description: Leads the making of a Godot game from one idea to players - plan, one step at a time, proof, marks from a judge, the person's yes. Use when the person wants a new game, a boss, a level, a trailer or a page for their game, asks what the next step of their game is, or says that something in it feels wrong.
 ---
 # Make a game with Nerin Director
-Run it from the game's folder. STUDIO is the folder this file is in; it may be read-only.
+Run it from the game's folder (`git init` there first). STUDIO is the folder this file is in; it may be read-only.
 
 ## Once per computer
 `node STUDIO/connect.mjs ghost-code --game GAME --write` fetches the other studios and writes `director/STUDIOS.md`,
@@ -11,7 +11,7 @@ the command of each one. Already have them? Add `--from skills=FOLDER`, `--from 
 
 ## The round, again and again
 1. `node STUDIO/studio.mjs next_step` says the one thing to do now, with the command line of every tool it names.
-   Do only that step. Paste the commands in the order they stand; a change to the game comes before its film and its tests.
+   Do only that step. `node director/go.mjs remi ...` in it is a short word for a studio on this game. Paste the commands in the order they stand; a change to the game comes before its film and its tests.
 2. Build with the other studios: Ghost Game Skills (how), Comet Kit (art, sound), Remi Studio (the game).
 3. Look at your picture or film yourself, mend what is wrong, then commit the game and `hand_in`: all files of the step in
    ONE call. A test run may be pasted as `test_output`.
@@ -25,6 +25,7 @@ the command of each one. Already have them? Add `--from skills=FOLDER`, `--from 
   `start_game @idea.json` and `check_plan`. What you made up goes into `suggested`.
 - **New rooms and the boss:** give the game `func enter_room(n: int) -> void` in `game/main.gd` (1 is the first). The Director's
   robot goes into that room and plays it; that is what you film. A room that needs other hands gets `tests/bot_<n>.gd`.
+- **The hero:** ask for the pick (A, B, C) before you paint it into the game, and for the yes when it is seen there.
 - **Robots play it:** the robot has to get through every room (`test op=run words=every_room`), besides the whole test run.
 - **Sound:** a film with a sound track, and the person has listened to it. You cannot hear it for them.
 - **Phone and players:** only the person and real players can do these. Ask, and wait.
@@ -33,6 +34,7 @@ the command of each one. Already have them? Add `--from skills=FOLDER`, `--from 
 
 ## The person's words
 - Write a yes with `person_says` only when the person really wrote it, in their own words, after they saw the proof.
+- A no counts too: `next_step` says it again until something new is handed in.
 - "I do not like the jump" is a `complaint`: keep it word for word, and mend that before anything new.
 
 ## When it says no

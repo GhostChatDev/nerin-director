@@ -167,9 +167,9 @@ function walk(t, dimension, game, most) {
       changed = true;
     };
     for (const command of commands) {
-      const director_ = command.startsWith(director);
+      const director_ = command.startsWith(director) || command.startsWith("node director/go.mjs director ");
       // The change comes before Remi Studio looks at the game. For the look: between the picture before and after.
-      if (command.includes(roots.remi) && !/ (help|studio) /.test(command) && fs.existsSync(path.join(game, "godot/project.godot"))) {
+      if ((command.includes(roots.remi) || command.startsWith("node director/go.mjs remi ")) && !/ (help|studio) /.test(command.replace("director/go.mjs", "")) && fs.existsSync(path.join(game, "godot/project.godot"))) {
         if (id !== "look" || (command.includes(" game start ") && ++starts === 2)) make();
       }
       if (director_) {

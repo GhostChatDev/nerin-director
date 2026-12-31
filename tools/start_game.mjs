@@ -44,7 +44,7 @@ export default {
     const gaps = missing(idea);
     if (gaps.length) {
       return [
-        `Ask the person these, then call start_game with the answers. ${gaps.length > 3 ? "More will follow." : "These are the last."}`,
+        `Ask the person these, then call start_game with the answers. ${gaps.length > 3 ? "More will follow." : "After these comes the plan: jobs, foes, boss, ending, rooms."}`,
         "Offer choices that fit what they already said; these are only examples. If they say 'you choose', choose, and name those fields in suggested.",
         ...gaps.slice(0, 3).map((q, n) => `${n + 1}. ${q.ask}${bad.includes(q.key) ? " (pick one of the choices)" : ""} Choices: ${q.choices}.`),
       ].join("\n");

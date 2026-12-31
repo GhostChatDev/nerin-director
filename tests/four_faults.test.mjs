@@ -98,7 +98,7 @@ test("a changed robot is the maker's: it stays, and it is said", (t) => {
 test("the robot never makes proof stale that waits for its mark", (t) => {
   const ctx = at(t, "boss");
   ctx.change((s) => { s.step = "boss"; s.opened.boss = new Date(Date.now() - 1000).toISOString(); });
-  hand.run({ files: [put(ctx, "godot/shots/film-1.png")], by: "b" }, ctx);
+  hand.run({ files: [put(ctx, "godot/shots/film-1.png")], test_output: GREEN, by: "b" }, ctx);
   assert.match(next.run({}, ctx), /Still missing: a mark/);
   assert.match(next.run({}, ctx), /Still missing: a mark/);
 });

@@ -37,9 +37,10 @@ export default {
       if (kind === "yes") {
         out.push("Never write a yes the person did not say.");
         if (about === "plan" && state.plan?.hash !== planHash(ctx, state)) out.push("The plan as it is now has not passed check_plan, so this yes passes nothing yet. Mend the plan, show it, and ask again.");
-        if (about !== "plan" && !latestProof(state, about)) out.push("There is nothing handed in for this step yet, so this yes passes nothing. Show the proof first, then ask.");
+        if (about !== "plan" && !latestProof(state, about)) out.push(about === "hero" ? "This is their pick, and it is kept. The step passes later: paint that one into the game, hand in the picture of it, show them, and ask once more."
+          : "There is nothing handed in for this step yet, so this yes passes nothing. Show the proof first, then ask.");
       }
-      if (kind === "no") out.push("Ask what should be different, and keep that too.");
+      if (kind === "no") out.push("next_step says it again until something new is handed in. No reason in it? Ask what should be different, and keep that too.");
       return out.join("\n");
     });
   },

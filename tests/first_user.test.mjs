@@ -74,8 +74,8 @@ test("the first room is filmed where a foe warns and strikes, and so is a mend o
   const ctx = at(t, "first-room"), text = next.run({}, ctx);
   assert.match(text, /robot\.gd"\)\.play\(scene, 1\)/);
   assert.match(text, / look move move=combo/);
-  assert.deepEqual(files(text), ["godot/shots/room.png", "godot/look_film/combo/film.png", "godot/shots/film-1.png", "godot/shots/film-2.png"]);
-  hand.run({ files: files(text).map((f, n) => put(ctx, f, `${n}`)), by: "b" }, ctx);
+  assert.deepEqual(files(text), ["godot/shots/room.png", "godot/look_film/combo/film.png", "godot/shots/film-1.png", "godot/shots/film-2.png", "director/test.txt"]);
+  hand.run({ files: files(text).map((f, n) => put(ctx, f, f.endsWith(".txt") ? GREEN : `${n}`)), by: "b" }, ctx);
   mark.run({ judge: "other", marks: { hero: 8, weight: 8, hits: 8, place: 8, fair: 5, own: 8 } }, ctx);
   assert.match(next.run({}, ctx), /Mend the weakest: it is fair[^]*\.play\(scene, 1\)[^]*film-1\.png/);
 });
@@ -149,4 +149,89 @@ test("in a terminal the way to the end of a step is never cut off", (t) => {
   for (const word of [" hand_in ", " judge ", " save_mark ", " next_step "]) assert.ok(stdout.includes(word), word);
   const none = spawnSync(process.execPath, [path.join(ROOT, "studio.mjs"), "start_game", "@none.json"], { cwd: deep, encoding: "utf8" }).stdout;
   assert.match(none, /There is no file none\.json/);
+});
+
+// ---- what the second one tripped over ----
+
+test("the judge's note and the person's no are said again until something new is there", (t) => {
+  const ctx = at(t, "first-room");
+  next.run({}, ctx);
+  const proof = () => hand.run({ files: ["a.gif", "b.png"].map((f) => put(ctx, f, `${Math.random()}`)), test_output: GREEN, by: "b" }, ctx);
+  const marks = (fair) => mark.run({ judge: "other", marks: { hero: 8, weight: 8, hits: 8, place: 8, fair, own: 8 }, note: "nobody says that the lamp must be struck" }, ctx);
+  proof(); marks(5);
+  assert.match(next.run({}, ctx), /The judge wrote: "nobody says that the lamp must be struck"/);
+  proof(); marks(8);
+  said(ctx, "nice, but I wanted crabs", "no");
+  const text = next.run({}, ctx);
+  assert.match(text, /The person said no: "nice, but I wanted crabs"/);
+  assert.match(text, /Still missing: what the person asked for/);
+  assert.match(text, / hand_in /, "it is work again, not only a yes that is missing");
+  assert.doesNotMatch(text, /The judge wrote/);
+  board.run({}, ctx);
+  assert.match(fs.readFileSync(ctx.path("director/board.html"), "utf8"), /You said no:[^<]*I wanted crabs/);
+  proof(); marks(8);
+  assert.match(next.run({}, ctx), /Still missing: the person's yes/);
+});
+
+test("a first room or a boss with red tests, or none, does not pass", (t) => {
+  for (const id of ["first-room", "boss"]) {
+    const ctx = at(t, id);
+    assert.match(next.run({}, ctx), /test run --project \S+ > \S+director\/test\.txt/);
+    hand.run({ files: [put(ctx, "a.gif"), put(ctx, "b.png")], by: "b" }, ctx);
+    assert.match(next.run({}, ctx), /Still missing: proof \(test\)/, id);
+  }
+});
+
+test("the judge hears what was planned for the room", (t) => {
+  const ctx = at(t, "first-room");
+  next.run({}, ctx);
+  hand.run({ files: [put(ctx, "a.gif"), put(ctx, "b.png")], test_output: GREEN, by: "b" }, ctx);
+  assert.match(judge.run({}, ctx), /What was planned: room 1: room 1 happens; its own trick: trick 1; foes: wet crows/);
+});
+
+test("the pick of a hero before the proof is kept as a pick", (t) => {
+  const ctx = at(t, "hero");
+  next.run({}, ctx);
+  assert.match(said(ctx, "A, the hood is the clearest", "yes"), /their pick, and it is kept/);
+});
+
+test("a complaint about the jump films the jump, gray boxes film run and jump too", (t) => {
+  const ctx = at(t, "hero");
+  next.run({}, ctx);
+  said(ctx, "the jump feels floaty", "complaint");
+  assert.deepEqual(files(next.run({}, ctx)).slice(0, 1), ["godot/look_film/jump/film.png"]);
+  const gray = files(next.run({}, at(t, "grayboxes")));
+  for (const m of ["combo", "jump", "run"]) assert.ok(gray.includes(`godot/look_film/${m}/film.png`));
+});
+
+test("tricks that are in the game are not put in again", (t) => {
+  const ctx = at(t, "grayboxes");
+  assert.match(next.run({}, ctx), / add_feel_tricks /);
+  put(ctx, "godot/feel/tricks_hit.gd");
+  assert.doesNotMatch(next.run({}, ctx), / add_feel_tricks --/);
+});
+
+test("the first room says where to change what, the hero where the weapon is", (t) => {
+  const ctx = at(t, "first-room");
+  for (const f of ["game/data.gd", "game/place.gd", "game/foe_body.gd"]) put(ctx, `godot/${f}`);
+  assert.match(next.run({}, ctx), /game\/data\.gd: ROOM[^]*stage\.gd -- place=/);
+  const hero = at(t, "hero");
+  for (const f of ["game/arms.json", "tools/pictures/arms.py"]) put(hero, `godot/${f}`);
+  assert.match(next.run({}, hero), /game\/arms\.json, not in hero_body\.gd[^]*arms\.py/);
+});
+
+test("from the game's folder the commands are short, and they run", (t) => {
+  const ctx = at(t, "first-room");
+  put(ctx, "s/remi/tools/godot/cli.mjs", "console.log('REMI', process.argv.slice(2).join(' ')); process.exit(process.argv[2] === 'bad' ? 3 : 0)");
+  const run = (...a) => spawnSync(process.execPath, a, { cwd: ctx.game, encoding: "utf8" });
+  const out = run(path.join(ROOT, "studio.mjs"), "next_step").stdout;
+  assert.match(out, /^ {2}node director\/go\.mjs remi look move move=combo$/m);
+  assert.match(out, /^ {2}node director\/go\.mjs remi test run > director\/test\.txt$/m);
+  assert.match(out, /^ {2}node director\/go\.mjs director save_mark @director\/marks\.json$/m);
+  assert.doesNotMatch(out, /left out here/, "short enough to be printed whole");
+  assert.equal(run("director/go.mjs", "remi", "look", "move").stdout.trim(), `REMI look move --project ${ctx.path("godot")}`);
+  assert.equal(run("director/go.mjs", "remi", "bad").status, 3);
+  assert.match(run("director/go.mjs", "director", "next_step").stdout, /\[id first-room\]/);
+  assert.equal(run("director/go.mjs", "nobody").status, 1);
+  assert.match(fs.readFileSync(ctx.path("director/.gitignore"), "utf8"), /^\/go\.mjs$/m);
 });

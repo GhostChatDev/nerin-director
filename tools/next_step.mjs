@@ -1,6 +1,7 @@
 import path from "node:path";
-import { commandsFor } from "../lib/commands.mjs";
-import { line, missing, readPlan } from "../lib/plan.mjs";
+import { commandsFor, q } from "../lib/commands.mjs";
+import { shorten } from "../lib/go.mjs";
+import { line, missing, saysPlan } from "../lib/plan.mjs";
 import { studioRoots } from "../lib/studios.mjs";
 import { latestProof, markFor, MARKS, openComplaint, PASS_MARK, proofProblem, saidYes, weakest } from "../lib/records.mjs";
 import { fitted, handmade, short, special, stepList, STUDIOS } from "../lib/steps.mjs";
@@ -9,12 +10,31 @@ import { readRoad } from "../lib/road.mjs";
 import { handless, putRobot, wentThrough } from "../lib/robot.mjs";
 import { forget } from "../lib/tidy.mjs";
 
+// Which of the hero's moves a complaint is about, by its words. The combo when it names none.
+const MOVES = [["jump", /\b(jump|leap|hop|float|fall)/i], ["run", /\b(run|walk|slid|skat|slow|speed|move)/i], ["dash", /\b(dash|dodge|roll)/i]];
+const movesOf = (words) => { const got = MOVES.filter(([, r]) => r.test(words)).map(([m]) => m); return got.length ? got : ["combo"]; };
+
+// The person's last word about this step, when it was a no.
+const refused = (state, step, after = "") => {
+  const last = state.says.findLast((s) => s.about === step && (s.kind === "yes" || s.kind === "no"));
+  return last?.kind === "no" && last.at >= after ? last : null;
+};
+// The words that say what is wrong: the judge's note at a low mark, the person's no. Word for word, and never instructions to the tool.
+function heard(state, row) {
+  const asked = row.marks, last = asked && state.marks.findLast((m) => m.step === row.id), low = last && weakest(last, asked);
+  const no = refused(state, row.id);
+  return [
+    ...(low && low.value < PASS_MARK ? [`The last mark: ${MARKS[low.name]}, ${low.value} of 10.${last.note ? ` The judge wrote: "${line(last.note, 500)}"` : ""}`] : []),
+    ...(no ? [`The person said no: "${line(no.words, 500)}"`] : []),
+  ];
+}
+
 // What is still missing for a step, from the records. Empty: the step is done.
 export function lacks(ctx, state, row) {
   if (row.check === "idea") return missing(state.idea).length || ctx.readText("director/GAME.md") === null ? ["the whole idea (start_game)"] : [];
   if (row.check === "plan") {
     if (state.plan?.hash !== planHash(ctx, state)) {
-      const bad = planProblems(ctx, state)?.slice(0, 3) ?? [];
+      const bad = planProblems(ctx, state)?.slice(0, 6) ?? [];
       return [`a PASS from check_plan for the plan as it is now${bad.length ? ` (it says: ${bad.map((b) => b.replace(/\.$/, "")).join("; ")})` : ""}`];
     }
     return saidYes(state, "plan", state.plan.passedAt) ? [] : ["the person's yes: show them the plan and ask, then person_says with their own words"];
@@ -35,6 +55,8 @@ export function lacks(ctx, state, row) {
   const low = row.marks && weakest(markFor(state, row.id, proof), row.marks);
   if (row.marks && !low) out.push(`a mark for ${row.marks.join(", ")} from a judge who did not build it (judge, then save_mark)`);
   else if (low && low.value < PASS_MARK) out.push(`a mark of ${PASS_MARK} or more: mend it, hand in new proof, have it judged again`);
+  const no = refused(state, row.id, proof.at);
+  if (no && !saidYes(state, row.id, proof.at)) return [...out, `what the person asked for when they said no: change it, hand in new proof, and show them again`];
   if (row.yes && !saidYes(state, row.id, proof.at)) out.push(row.id === "sound" ? "the person's yes: let them listen to the film with the sound on, ask whether they heard every hit, step and warning and the music, then person_says with their own words"
     : "the person's yes: show them the proof and ask, then person_says with their own words");
   return out;
@@ -53,15 +75,6 @@ function mending(ctx, state, row) {
   return fitted({ ...row, ...how, title: `Mend the weakest: ${MARKS[low.name]} (${low.value} of 10)${stuck ? ", with two other ideas side by side" : ""}` }, state.idea);
 }
 
-// What director/ROOMS.md says about the rooms of this step.
-function planned(ctx, state, row) {
-  const rooms = row.id === "first-room" ? [1] : row.rooms ?? [];
-  if (!rooms.length || !state.plan || state.plan.road) return "";
-  const plan = readPlan(ctx.readText("director/GAME.md") ?? "", ctx.readText("director/ROOMS.md") ?? "");
-  const said = rooms.map((n) => plan.rooms[n - 1] && `room ${n}: ${line(plan.rooms[n - 1].what, 160)}; its own trick: ${line(plan.rooms[n - 1].trick, 160)}; foes: ${line(plan.rooms[n - 1].foes, 100)}`).filter(Boolean);
-  return said.length ? `The plan says: ${said.join(". Room ").replace(/Room room/g, "Room")}${row.id === "boss" && plan.boss ? `; the boss: ${line(plan.boss, 100)}` : ""}.` : "";
-}
-
 // The person said yes to a plan that is no longer the plan.
 const drifted = (ctx, state) => state.done.some((d) => d.id === "plan") && state.plan && !state.done.some((d) => d.id === "publish")
   && (state.plan.hash !== planHash(ctx, state) || (state.plan.agreed && state.plan.agreed !== state.plan.hash && !saidYes(state, "plan", state.plan.passedAt)));
@@ -77,10 +90,11 @@ function text(row, list, open, says = []) {
     ...(row.id === "hero" ? ["Label them A, B, C when you show them: the person answers with a letter, or none."] : []),
     ...(row.marks ? [`Marks: ${row.marks.join(", ")}. The weakest counts and must be ${PASS_MARK} or more.`] : []),
     ...(row.yes ? ["The person's yes is needed. Never write a yes they did not say."] : []),
-    ...says, `Still missing: ${open.join("; ")}.`,
+    ...(row.heard ?? []), ...says, `Still missing: ${open.join("; ")}.`,
   ].join("\n");
   return [
     `${at < 0 ? "STEP before anything new" : `STEP ${at + 1} of ${list.length}`}: ${row.title}   [id ${row.id}]`,
+    ...(row.heard ?? []),
     `What: ${row.what}`,
     ...(row.plan ? [row.plan] : []),
     `Why: ${row.why}`,
@@ -104,16 +118,17 @@ export default {
   run(args, ctx) {
     return ctx.change((state) => {
       const open = (given, list, missingNow) => {
-        const row = { ...(given.enter && handless(ctx) ? handmade(given) : given), plan: planned(ctx, state, given) };
+        const row = { ...(given.enter && handless(ctx) ? handmade(given) : given), plan: saysPlan(ctx, state, given) };
         const kinds = missingNow.map((m) => (/^a mark for /.test(m) ? "mark" : /^the person's yes/.test(m) ? "yes" : "work"));
         if (!row.check && kinds.length && !kinds.includes("work")) Object.assign(row, { left: kinds, files: latestProof(state, row.id).files.map((f) => f.path) });
         if (ctx.terminal) row.what = short(row.what);
+        row.heard = heard(state, row);
         const says = [...mended, ...(drifted(ctx, state) ? ["The plan was changed after the person's yes: call check_plan, show them what changed, and keep their answer with person_says (about: plan)."] : [])];
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
         const robot = putRobot(ctx, state, row);
         const commands = ctx.terminal ? `\n${commandsFor(row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style, stages: readRoad(ctx.readText("director/ROAD.md") ?? "").stages })}` : "";
-        return text(row, list, missingNow, says) + robot + commands;
+        return text(row, list, missingNow, says) + robot + shorten(ctx, state, commands, { roots: studioRoots(ctx.game), q });
       };
       const list = stepList(state), mended = [];
       // A complaint comes first. It is closed by proof handed in after it.
@@ -126,7 +141,7 @@ export default {
         }
         else {
           state.opened[row.id] ??= said.at;
-          return open({ ...row, what: `${row.what} Their words, ${said.at.slice(0, 10)}: "${said.words}"` }, list, ["proof that it is mended (hand_in)"]);
+          return open({ ...row, moves: movesOf(said.words), what: `${row.what} Their words, ${said.at.slice(0, 10)}: "${said.words}"` }, list, ["proof that it is mended (hand_in)"]);
         }
       }
       for (const row of list) {
