@@ -42,8 +42,11 @@ did not build the game and saw only the pictures and films. It was never told wh
    pictures of the day before (and noticed it). Now new proof takes the old copies away.
 6. Only a file named exactly `film.png` counted as a film. A boss fight needs more than one sheet. Now `film-1.png`,
    `film-2.png` and so on count too.
+7. The play log script used `Crypto`, which small web builds leave out. With the log switched on, the web build stopped
+   at its start. The tests in Godot itself saw nothing; only starting the web build showed it. Now it uses plain chance.
 
 ## Known in the Director, not mended
+- The phone step comes before the play log goes into the game, and nothing asks to start the web build again after that.
 - The boss step still prints a film of the hero's combo; only a note says to film the boss instead.
 - The sound step asks that somebody heard every sound, but nothing asks for that yes.
 - The robot step prints Remi Studio's `test playtest`, which knows only the first room. This game brought a robot of its

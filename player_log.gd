@@ -28,7 +28,10 @@ func _ready() -> void:
 
 # A run is one try from the start. Its id is random and says nothing about the player.
 func new_run() -> void:
-	_run = Crypto.new().generate_random_bytes(6).hex_encode()
+	# Not Crypto: small web builds leave it out, and the whole game would stop at its start.
+	var dice := RandomNumberGenerator.new()
+	dice.randomize()
+	_run = "%08x%04x" % [dice.randi(), dice.randi() & 0xffff]
 	_room = "start"
 	_file = null
 

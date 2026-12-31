@@ -77,3 +77,9 @@ test("new proof takes the judge's old copies away, also when it does not count, 
   assert.ok(!fs.existsSync(old), "a judge would mark the pictures of yesterday");
   assert.ok(others.every((f) => fs.existsSync(f)));
 });
+
+test("the play log uses nothing that a small web build leaves out: with Crypto in it the whole game stopped at its start", () => {
+  const code = fs.readFileSync(path.join(ROOT, "player_log.gd"), "utf8").replace(/#.*$/gm, "");
+  assert.doesNotMatch(code, /\b(Crypto|CryptoKey|HMACContext|AESContext|HTTPRequest|HTTPClient)\b/);
+  assert.match(code, /RandomNumberGenerator\.new\(\)/);
+});
