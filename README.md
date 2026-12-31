@@ -1,4 +1,5 @@
 # Nerin Director
+Her page, with a film of her first whole game: https://ghostchatdev.github.io/nerin-director/
 The fourth studio: it leads and judges while you make your game.
 It asks for your idea, checks your plan, and gives one step at a time.
 The other three: Ghost Game Skills teaches, Comet Kit makes the things, Remi Studio makes the game.
