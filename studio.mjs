@@ -57,6 +57,6 @@ else {
     const game = path.resolve(given), real = fs.existsSync(game) ? fs.realpathSync(game) : game;
     if (real === HOME || real.startsWith(HOME + path.sep)) throw new Error("This is the studio's own folder. Go to your game's folder first, or add --game FOLDER.");
     const { text, isError } = await runTool(tool, argsOf(input), game, { terminal: true });
-    say(isError ? text : `${text}\n(The records are files in director/. Commit them with the game, so they are still there next time.)`, isError ? 1 : 0);
+    say(isError ? text : `${text}${["next_step", "start_game"].includes(name) ? "\n(The records are files in director/. Commit them with the game, so they are still there next time.)" : ""}`, isError ? 1 : 0);
   } catch (err) { say(err.message, 1); }
 }

@@ -49,7 +49,7 @@ function look(ctx, rel, since, mended, sent, beside) {
   const old = stat.mtimeMs < since - 2000;
   if (old && !sent) throw new Error(`${name} is older than this step. Make it again now, from the game as it is.`);
   const early = stat.mtimeMs < mended - 2000;
-  if (early && (type === "test" || !beside)) throw new Error(`${name} was made before the low mark. Mend the game, then make it again.`);
+  if (early && (type === "test" || !beside)) throw new Error(`${name} was made before the low mark. Mend what the judge wrote, then make it again. Was only the film poor? Then a new film and a new test run are enough.`);
   const data = fs.readFileSync(file);
   const start = START[name.split(".").pop().toLowerCase()];
   if (start && !start.test(data.subarray(0, 16).toString("hex"))) throw new Error(`${name} is not really a ${type}: its content is something else.`);

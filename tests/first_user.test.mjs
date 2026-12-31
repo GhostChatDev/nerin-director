@@ -225,7 +225,8 @@ test("from the game's folder the commands are short, and they run", (t) => {
   put(ctx, "s/remi/tools/godot/cli.mjs", "console.log('REMI', process.argv.slice(2).join(' ')); process.exit(process.argv[2] === 'bad' ? 3 : 0)");
   const run = (...a) => spawnSync(process.execPath, a, { cwd: ctx.game, encoding: "utf8" });
   const out = run(path.join(ROOT, "studio.mjs"), "next_step").stdout;
-  assert.match(out, /^ {2}node director\/go\.mjs remi look move move=combo$/m);
+  assert.match(out, /^ {2}node director\/go\.mjs film$/m);
+  assert.match(run("director/go.mjs", "film", "show").stdout, /^node director\/go\.mjs remi look move move=combo$/m, "one word for them all, and each can be seen");
   assert.match(out, /^ {2}node director\/go\.mjs remi test run > director\/test\.txt$/m);
   assert.match(out, /^ {2}node director\/go\.mjs director save_mark @director\/marks\.json$/m);
   assert.doesNotMatch(out, /left out here/, "short enough to be printed whole");

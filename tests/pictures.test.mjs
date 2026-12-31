@@ -53,7 +53,7 @@ test("a room picture is taken before the fight of the film", (t) => {
   const lines = commands(t, every(idea3d).find((r) => r.id === "first-room"), idea3d);
   const at = (part) => lines.findIndex((l) => l.includes(part));
   assert.ok(at("shots/room.png") >= 0 && at("shots/room.png") < at(" game strip "), lines.join("\n"));
-  assert.equal(shotsArePlayed(lines, "first-room"), 2);
+  assert.equal(shotsArePlayed(lines, "first-room"), 4);
 });
 
 // `look scene` of a 2D starter is a picture of its title screen: seen with the real side-action starter.

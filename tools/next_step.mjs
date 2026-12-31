@@ -27,7 +27,7 @@ function heard(state, row) {
   const asked = row.marks, last = asked && state.marks.findLast((m) => m.step === row.id), low = last && weakest(last, asked);
   const no = refused(state, row.id), pick = row.id === "hero" && state.says.findLast((s) => s.about === "hero" && ["note", "yes"].includes(s.kind));
   return [
-    ...(pick ? [`The person's pick: "${line(pick.words, 300)}"`] : []),
+    ...(pick ? [`The person's pick: "${line(pick.words, 300)}"${pick.kind === "note" ? " The designs are done then: what is left is to put the picked one into the game, picture it there, and ask for the yes." : ""}`] : []),
     ...(low && low.value < PASS_MARK ? [`The last mark: ${MARKS[low.name]}, ${low.value} of 10.${last.note ? ` The judge wrote: "${line(last.note, 500)}"` : ""}`] : []),
     ...(no ? [`The person said no: "${line(no.words, 500)}"`] : []),
   ];
@@ -48,7 +48,9 @@ export function lacks(ctx, state, row) {
   const bad = proof && proofProblem(ctx, proof);
   const types = proof && !bad ? proof.files.map((f) => f.type) : [];
   const want = (row.proof || []).filter((t) => !types.includes(t));
-  if (bad) out.push(`proof that counts: the last one no longer counts, ${bad}. Hand in new proof`);
+  // What was handed in for a complaint shows the game as it is now: it may serve this step too.
+  const fixed = bad && state.proof.findLast((p) => p.step.startsWith("fix-") && p.at > proof.at && !proofProblem(ctx, p));
+  if (bad) out.push(`proof that counts: the last one no longer counts, ${bad}. ${fixed ? "What you just filmed and tested for the complaint may serve here too: hand those files in again, with what is missing" : "Hand in new proof"}`);
   else if (want.length) out.push(`proof (${want.join(", ")}) with hand_in`);
   else if (!proof) out.push("proof with hand_in");
   if (out.length) return out;
@@ -94,7 +96,7 @@ function text(row, list, open, says = []) {
   if (row.left) return [
     `STEP ${at + 1} of ${list.length}: ${row.title}   [id ${row.id}]`,
     `The proof is in: ${row.files.join(", ")}`,
-    ...(row.id === "hero" ? ["Label them A, B, C when you show them: the person answers with a letter, or none."] : []),
+    ...(row.id === "hero" && !(row.heard ?? []).some((h) => h.startsWith("The person's pick")) ? ["Label them A, B, C when you show them: the person answers with a letter, or none."] : []),
     ...(row.marks ? [`Marks: ${row.marks.join(", ")}. The weakest counts and must be ${PASS_MARK} or more.`] : []),
     ...(row.yes ? ["The person's yes is needed. Never write a yes they did not say."] : []),
     ...(row.heard ?? []), ...says, `Still missing: ${open.join("; ")}.`,
@@ -112,7 +114,7 @@ function text(row, list, open, says = []) {
     `Proof to hand in: ${row.proof?.length ? `${row.proof.join(", ")}${row.printed ? "" : ` (save the game first with a git commit, after git init once if there is no git; then make the files, then hand_in${row.proof.includes("test") ? "; the text of a test run may be pasted as test_output" : ""})`}` : row.check ? "none, code checks it" : "what shows it is mended (hand_in)"}`,
     ...(row.marks ? [`Marks: ${row.marks.join(", ")}. The weakest counts and must be ${PASS_MARK} or more.`] : []),
     ...(row.yes ? ["The person's yes is needed. Never write a yes they did not say."] : []),
-    "Anything that costs money or goes public needs the person's yes first.",
+    ...(!row.printed || ["sound", "phone", "players", "publish"].includes(row.id) ? ["Anything that costs money or goes public needs the person's yes first."] : []),
     ...says,
     `Still missing: ${open.join("; ")}.`,
   ].join("\n");

@@ -65,6 +65,11 @@ const stage = (game) => engine(game, "-s", "kit/stage/tools/stage.gd", "--", "pl
 // The blade sound Comet Kit made. Not in a test run without a screen: a sound still playing at its end is counted as a leak.
 const ring = (game, rel, after, when) => edit(game, rel, after, `${after}\tif ${when}DisplayServer.get_name() != "headless":\n\t\tvar ring := AudioStreamPlayer.new()      # this game's own blade sound (Comet Kit)\n\t\tring.stream = load("res://sound/sword.wav")\n\t\tring.finished.connect(ring.queue_free)\n\t\tadd_child(ring)\n\t\tring.play()\n`);
 
+const sound = (game) => {
+  const got = spawnSync(process.execPath, [path.join(roots.comet, "studio.mjs"), "make_sound", JSON.stringify({ recipe: { kind: "sword", weight: "heavy", material: "rusty", seed: 7 }, into: "sound", as: "sword" }), "--out", path.join(game, "comet"), "--project", path.join(game, "godot")], { encoding: "utf8" });
+  assert.equal(got.status, 0, got.stdout + got.stderr);
+};
+
 // What the rooms step asks for: the game starts room n. This tiny game is one place, so a later room begins further on in it.
 const ENTER = {
   "2d": ["func _go_on() -> void:\n", "const BUILT: int = 2\n\n\nfunc enter_room(n: int) -> void:\n\tif n > BUILT:             # a room that is not built yet does not start\n\t\treturn\n\tmode = Mode.LOST\n\tstart()\n\tif n > 1:\n\t\troom.hero.place(room.map.spawn(str(n - 1)))\n\n\n"],
@@ -81,6 +86,7 @@ const CHANGES = {
       engine(g, "-s", "kit/draw/tools/draw.gd", "--", "body=res://game/hero_body.gd", "out=res://art/hero");
     },
     "first-room"(g) {
+      sound(g);
       edit(g, "game/data.gd", "w...l.......w...l....#....#", "w.l.l.l.....w.l.l....#....#");
       edit(g, "game/data.gd", '"won": "THE LIGHT IS YOURS"', '"won": "THE LANTERNS BURN AGAIN"');
       ring(g, "game/room.gd", "func _felt(what: String, how: Dictionary) -> void:\n", 'what == "hit" and ');
@@ -103,6 +109,7 @@ const CHANGES = {
   },
   "3d": {
     "first-room"(g) { // a village at night, and the blade's own sound
+      sound(g);
       edit(g, "game/data.gd", 'static var SKY: String = "day"', 'static var SKY: String = "night"');
       edit(g, "game/data.gd", 'static var ISLE: String = "isles"', 'static var ISLE: String = "village"');
       ring(g, "game/hero.gd", "func _begin(n: int) -> void:\n", "");
@@ -169,8 +176,8 @@ function walk(t, dimension, game, most) {
     for (const command of commands) {
       const director_ = command.startsWith(director) || command.startsWith("node director/go.mjs director ");
       // The change comes before Remi Studio looks at the game. For the look: between the picture before and after.
-      if ((command.includes(roots.remi) || command.startsWith("node director/go.mjs remi ")) && !/ (help|studio) /.test(command.replace("director/go.mjs", "")) && fs.existsSync(path.join(game, "godot/project.godot"))) {
-        if (id !== "look" || (/ game start( |$)/.test(command) && ++starts === 2)) make();
+      if ((command.includes(roots.remi) || /^node director\/go\.mjs (remi|film)\b/.test(command)) && !/ (help|studio) /.test(command.replace("director/go.mjs", "")) && fs.existsSync(path.join(game, "godot/project.godot"))) {
+        if (id !== "look" || /go\.mjs film after/.test(command) || (/ game start( |$)/.test(command) && ++starts === 2)) make();
       }
       if (director_) {
         if (command.includes(" start_game @")) write(d(id === "plan" ? "plan.json" : "idea.json"), id === "plan" ? PLAN : IDEA[dimension]);
