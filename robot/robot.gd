@@ -5,6 +5,7 @@ extends RefCounted
 ## It is only for the maker: nothing in the game calls it.
 
 const WAIT: int = 900                  # steps after which it is filmed all the same, with nobody near
+const DRAWN: int = 10                  # steps until the new room is on the screen: before that a film begins with an empty picture
 const NEAR: float = 5.0                # so many heroes away counts as near (3D: metres)
 
 
@@ -56,7 +57,10 @@ static func foes(game: Node) -> Array:
 
 ## Time to film: a foe is near, or the room is over, or nobody came for a while.
 static func ready(game: Node) -> bool:
-	if over(game) != "" or Engine.get_physics_frames() - int(game.get_meta("nerin_from", 0)) > WAIT:
+	var steps: int = Engine.get_physics_frames() - int(game.get_meta("nerin_from", 0))
+	if steps < DRAWN:
+		return false
+	if over(game) != "" or steps > WAIT:
 		return true
 	var me: Node = hero(game)
 	var far: float = NEAR * (me.get("size").y if me is Node2D and me.get("size") is Vector2i or me.get("size") is Vector2 else 1.0)
