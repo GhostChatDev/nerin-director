@@ -372,9 +372,14 @@ async function overMcp(t, dimension, game) {
     for (const tool of ["check_recipe", "look"]) await call("comet", tool, { recipe: FLAT });
     await call("comet", "change_part", { recipe: FLAT, part: "scarf", changes: { colour: "#f0a02c" } });
     await call("comet", "make_pixel", { recipe: FLAT, into: "art", as: "hero_design" });
-    shown = "godot/art/hero_design.png";
+    // The judge has to see the hero that is played, too.
+    await remi("game", "start");
+    await remi("game", "input", { do: "tap jump" });
+    await remi("game", "step", { n: 60 });
+    await remi("game", "shot", { to: "shots/hero.png" });
+    shown = ["godot/art/hero_design.png", "godot/shots/hero.png"];
   }
-  await proof([shown]);
+  await proof([shown].flat());
   await judged();
   await call("director", "person_says", YES);
   await next();
@@ -387,13 +392,17 @@ async function overMcp(t, dimension, game) {
   await remi("game", "input", { do: "tap jump at 40" });
   await remi("game", "step", { n: 60 });
   await remi("game", "shot", { to: "shots/room.png" });
-  await tests();
+  const green = await tests();
   if (dimension === "3d") shown = await film("shots/film.png");
   else {
     await call("remi", "look", { op: "move", move: ["combo"] });
-    shown = "godot/look_film/combo/film.png";
+    // The Director's robot plays up to a foe that warns.
+    await remi("game", "eval", { code: 'load("res://nerin/robot.gd").play(scene, 1)' });
+    await remi("game", "until", { code: 'load("res://nerin/robot.gd").ready(scene)', n: 1200 });
+    await remi("game", "strip", { count: 12, every: 6, to: "shots/film-1.png" });
+    shown = ["godot/look_film/combo/film.png", "godot/shots/film-1.png"];
   }
-  await proof(["godot/shots/room.png", shown]);
+  await proof(["godot/shots/room.png", shown].flat(), { test_output: green });
   await judged();
   await call("director", "person_says", YES);
   await next();
