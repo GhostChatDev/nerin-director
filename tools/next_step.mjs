@@ -126,7 +126,7 @@ function text(row, list, open, says = []) {
 export default {
   name: "next_step",
   description: "The ONE step to do now: what, why, which studio and tools, when it is done, what proof. Gives no new step while proof, mark or the person's yes is missing.",
-  inputSchema: { type: "object", properties: {} },
+  inputSchema: { type: "object", properties: { all: { type: "boolean", description: "in a terminal: print the commands again, also when they are the same as last time" } } },
   run(args, ctx) {
     return ctx.change((state) => {
       const open = (given, list, missingNow) => {
@@ -143,8 +143,8 @@ export default {
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
         const robot = putRobot(ctx, state, row);
-        const commands = ctx.terminal ? `\n${commandsFor(row.check === "plan" && planProblems(ctx, state)?.length === 0 ? { ...row, use: { director: ["check_plan"] } } : row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style, stages: readRoad(ctx.readText("director/ROAD.md") ?? "").stages })}` : "";
-        return text(row, list, missingNow, says) + robot + shorten(ctx, state, commands, { roots: studioRoots(ctx.game), q });
+        const commands = ctx.terminal ? `\n${commandsFor(row.check === "plan" && planProblems(ctx, state)?.length === 0 ? { ...row, use: { director: ["check_plan"] } } : row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style, hero: line(state.idea?.hero ?? "", 120), stages: readRoad(ctx.readText("director/ROAD.md") ?? "").stages })}` : "";
+        return text(row, list, missingNow, says) + robot + shorten(ctx, state, commands, { roots: studioRoots(ctx.game), q, all: args.all === true });
       };
       const list = stepList(state);
       // A complaint comes first. It is closed by proof handed in after it.

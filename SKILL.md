@@ -6,7 +6,7 @@ description: Leads the making of a Godot game from one idea to players - plan, o
 Run it from the game's folder (`git init` there first; git may ask once for `git config user.name` and `user.email`). NERIN stands for the folder this file is in; it may be read-only.
 
 ## Once per computer
-`node NERIN/connect.mjs ghost-code --game GAME --write` fetches the other studios and writes `director/STUDIOS.md`,
+`node NERIN/connect.mjs ghost-code --game . --write` fetches the other studios and writes `director/STUDIOS.md`,
 the command of each one. Already have them? Add `--from skills=FOLDER`, `--from comet=FOLDER`, `--from remi=FOLDER`.
 
 ## The round, again and again
@@ -19,7 +19,7 @@ the command of each one. Already have them? Add `--from skills=FOLDER`, `--from 
 4. `judge` writes a brief. Someone who did not build it reads it, looks, and gives the marks with `save_mark`.
    No second agent here? Then ask the person for the marks. Never mark your own work.
 5. Under 7: mend the weakest thing, film again. 7 or more: `next_step`.
-6. After every step commit `director/` too, and show the person `director/board.html` (`show_board` makes it; git leaves it out).
+6. When `next_step` has given you a new step, commit everything, `director/` too (that call writes there), and show the person `director/board.html` (`show_board` makes it; git leaves it out).
 
 ## What the steps ask of you
 - **New game:** ask the person who the hero is, what they use, the world, the feeling. Then

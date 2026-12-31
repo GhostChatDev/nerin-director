@@ -146,19 +146,34 @@ test("a 3D game is not sent to skills and sheets for flat pictures", () => {
   assert.match(JSON.stringify(special("mend").place.read), /2d-light/, "a 2D game reads what it did");
 });
 
-test("film mine takes a film of one's own and never writes over another", (t) => {
+test("film mine takes a film of one's own under a name that is known", (t) => {
   const game = tmpGame(t), said = [], project = path.join(game, "godot"), log = path.join(game, "log");
   fs.mkdirSync(path.join(project, "shots"), { recursive: true });
-  fs.writeFileSync(path.join(project, "shots/film-10.png"), "x");
   const door = path.join(game, "door.mjs");
   fs.writeFileSync(door, `import fs from "node:fs"; fs.appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join("|") + "\\n");`);
   const run = (...words) => film({ game, project, door, words: ["mine", ...words], say: (s) => said.push(s) });
   assert.equal(run("do=hold right at 1 for 60"), 0);
-  assert.match(fs.readFileSync(log, "utf8"), /game\|strip\|do=hold right at 1 for 60\|count=12\|every=6\|to=shots\/film-11\.png/);
-  assert.equal(run("until=scene.x > 20", "every=4"), 0);
-  assert.match(fs.readFileSync(log, "utf8"), /\.play\(scene, 1\)[^]*code=scene\.x > 20\|n=3600[^]*every=4/);
+  assert.match(fs.readFileSync(log, "utf8"), /game\|strip\|do=hold right at 1 for 60\|count=12\|every=6\|to=shots\/film-10\.png[^]*game\|stop/);
+  assert.match(said.at(-1), /Put "godot\/shots\/film-10\.png" into the files of hand_in/);
+  assert.equal(run("until=scene.x > 20", "every=4", "n=11"), 0);
+  assert.match(fs.readFileSync(log, "utf8"), /\.play\(scene, 1\)[^]*code=scene\.x > 20\|n=3600[^]*every=4\|to=shots\/film-11/);
   assert.equal(run(), 1);
   assert.match(said.at(-1), /film mine until=/);
+  assert.equal(run("do=x", "n=3"), 1, "film-3 is one of the Director's own names");
+});
+
+test("the same commands are not printed twice, and can be had again; a file with nothing new is not written", (t) => {
+  const game = tmpGame(t), ctx = Object.assign(ctxFor(game), { terminal: true }), now = () => new Date().toISOString();
+  ctx.change((s) => { s.idea = { ...IDEA }; s.plan = { ...PLAN, rooms: 5 }; for (const r of stepList({ idea: IDEA, plan: { rooms: 5 } })) { if (r.id === "grayboxes") break; s.done.push({ id: r.id, at: now() }); } });
+  const ask = (args = {}) => inside(game, () => next.run(args, ctx));
+  assert.match(ask(), /1\. READ/);
+  const file = path.join(game, "director/state.json"), old = new Date(1e12);
+  fs.utimesSync(file, old, old);
+  const again = ask();
+  assert.match(again, /STEP 3[^]*Still missing[^]*The commands are the same as the last time/);
+  assert.doesNotMatch(again, /1\. READ/);
+  assert.equal(fs.statSync(file).mtimeMs, 1e12, "nothing new, nothing written");
+  assert.match(ask({ all: true }), /1\. READ/);
 });
 
 test("the Director's own lists are no proof, and it says so", (t) => {
