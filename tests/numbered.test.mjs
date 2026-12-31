@@ -78,8 +78,8 @@ console.log(w.some((x) => x.includes("play(scene, 9)")) ? '"room 9 is not built"
   assert.doesNotMatch(fs.readFileSync(path.join(game, "log"), "utf8"), /never/);
   assert.equal(run({ film: [["game", "eval", 'code=load("r").play(scene, 9)'], shot] }), 1);
   assert.match(said.join("\n"), /room 9 is not built/);
-  assert.equal(run({ trick: [["game", "until", "code=x.position.x > 1100"]] }, "trick", "700"), 0);
-  assert.match(fs.readFileSync(path.join(game, "log"), "utf8"), /position\.x > 700/);
+  assert.equal(run({ trick: [["game", "until", "code=x.position.x > 45 * 24"]] }, "trick", "30"), 0);
+  assert.match(fs.readFileSync(path.join(game, "log"), "utf8"), /position\.x > 30 \* 24/);
   assert.equal(run({ film: [shot] }, "nope"), 1);
   assert.match(said.join(), /It has: film/);
   assert.equal(run({}), 1);

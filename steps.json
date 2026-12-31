@@ -51,7 +51,7 @@
     { "id": "first-room", "title": "One room, fully finished", "studio": "remi",
       "what": "Build only room 1 with the chosen hero, art, sound and its trick. Film every move, look frame by frame, mend, film again.",
       "why": "This room sets the standard for everything after it.",
-      "use": { "remi": ["scene op=edit", "asset op=info", "look op=move", "look op=scene", "test op=run"], "comet": ["make_sheet", "make_sound"], "skills": ["get_skill"] },
+      "use": { "remi": ["scene op=edit", "look op=move", "look op=scene", "test op=run"], "comet": ["make_sheet", "make_sound"], "skills": ["get_skill"] },
       "read": ["level-design", "attack-animation", "hit-sparks-and-dust", "cloth-hair-follow-through"],
       "done": "The tests are green, a judge marks the film and pictures 7 or more everywhere, and the person says yes.",
       "proof": ["picture", "film", "test"], "marks": ["hero", "weight", "hits", "place", "fair", "own"], "yes": true,

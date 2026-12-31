@@ -75,7 +75,8 @@ test("the first room is filmed where a foe warns and strikes, and so is a mend o
   const ctx = at(t, "first-room"), text = next.run({}, ctx);
   assert.match(text, /robot\.gd"\)\.play\(scene, 1\)/);
   assert.match(text, / look move move=combo/);
-  assert.deepEqual(files(text), ["godot/shots/room.png", "godot/look_film/combo/film.png", "godot/shots/film-1.png", "godot/shots/film-2.png", "director/test.txt"]);
+  assert.deepEqual(files(text), ["godot/shots/room.png", "godot/look_film/combo/film.png", "godot/shots/film-1.png", "godot/shots/film-2.png", "godot/shots/film-3.png", "director/test.txt"]);
+  assert.match(text, /to=shots\/film-3\.png/, "the trick has a film, and its command");
   hand.run({ files: files(text).map((f, n) => put(ctx, f, f.endsWith(".txt") ? GREEN : `${n}`)), by: "b" }, ctx);
   mark.run({ judge: "other", marks: { hero: 8, weight: 8, hits: 8, place: 8, fair: 5, own: 8 } }, ctx);
   assert.match(next.run({}, ctx), /Mend the weakest: it is fair[^]*\.play\(scene, 1\)[^]*film-1\.png/);

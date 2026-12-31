@@ -3,7 +3,7 @@ name: nerin-director
 description: Leads the making of a Godot game from one idea to players - plan, one step at a time, proof, marks from a judge, the person's yes. Use when the person wants a new game, a boss, a level, a trailer or a page for their game, asks what the next step of their game is, or says that something in it feels wrong.
 ---
 # Make a game with Nerin Director
-Run it from the game's folder (`git init` there first). NERIN stands for the folder this file is in; it may be read-only.
+Run it from the game's folder (`git init` there first; git may ask once for `git config user.name` and `user.email`). NERIN stands for the folder this file is in; it may be read-only.
 
 ## Once per computer
 `node NERIN/connect.mjs ghost-code --game GAME --write` fetches the other studios and writes `director/STUDIOS.md`,
