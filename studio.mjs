@@ -23,7 +23,9 @@ function say(text, code = 0) {
   if (text.length > MOST) {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "nerin-")), "answer.txt");
     fs.writeFileSync(file, text);
-    text = `${text.slice(0, MOST)}\n... the rest is in ${file}`;
+    // Between two lines: half a command pasted into a terminal does something else.
+    const end = text.lastIndexOf("\n", MOST);
+    text = `${text.slice(0, end > 0 ? end : MOST)}\n... the rest is in ${file}`;
   }
   process.stdout.write(`${text}\n`);
   process.exitCode = code;
@@ -49,7 +51,7 @@ else {
   try {
     const game = path.resolve(given || "."), real = fs.existsSync(game) ? fs.realpathSync(game) : game;
     if (real === HOME || real.startsWith(HOME + path.sep)) throw new Error("This is the studio's own folder. Go to your game's folder first, or add --game FOLDER.");
-    const { text, isError } = await runTool(tool, argsOf(input), game);
+    const { text, isError } = await runTool(tool, argsOf(input), game, { terminal: true });
     say(isError ? text : `${text}\n(The records are files in director/. Commit them with the game, so they are still there next time.)`, isError ? 1 : 0);
   } catch (err) { say(err.message, 1); }
 }

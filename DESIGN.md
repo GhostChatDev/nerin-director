@@ -12,10 +12,14 @@ Node 22 standard library only. No AI call, no network. Writes only inside the `-
 | `lib/lock.mjs` `lib/project.mjs` | one writer at a time; where the Godot project is (`godot/` in the game) |
 | `lib/steps.mjs` `steps.json` | the steps as data |
 | `lib/plan.mjs` | the questions, GAME.md and ROOMS.md |
+| `lib/road.mjs` | a runner's ROAD.md: road pieces and speed stages, and their checks |
 | `lib/board.mjs` `lib/board_page.mjs` `lib/own.mjs` | the owner's page; files replaced only while unedited |
-| `tools/*.mjs` | the ten tools |
+| `lib/robot.mjs` `robot/*.gd` | the robot next_step puts into the game: it enters a room (`enter_room(n)`), plays it to film it, and tests every room |
+| `lib/tidy.mjs` | what of the films stays on the disk and in git |
+| `tools/*.mjs` | the eleven tools |
 | `player_log.gd` | the play log script for a Godot 4 game |
 | `connect.mjs` `lib/connect_apps.mjs` `lib/connect_get.mjs` | puts the four studios into an app's settings |
+| `lib/update.mjs` | `connect.mjs update`: fast forward only, a clean folder on its own branch, nothing removed |
 
 Each tool has its own test file, `tests/<tool>.test.mjs`. `tests/end_to_end.test.mjs` plays a whole game through
 the server, `tests/joins.test.mjs` holds the faults found between the parts, `tests/mend.test.mjs` and
@@ -75,7 +79,9 @@ A mark also holds `commit` and `sameGame` (better than a low mark with the same 
 - `test_output` is the pasted text of a test run. It is written to `director/proof/` under a new name and read like
   any test file. It is never a picture or a film.
 - A file from a folder with `.gdignore` or from `shots/`, and any `film.png`, is copied to `director/proof/` and the copy is the
-  proof, because filming again writes over it.
+  proof, because filming again writes over it. Of one step the first and the newest copy stay (`dropOld`); the records keep every
+  fingerprint. `director/.gitignore` keeps copies, `judge-view/` and `page/` out of git, unless the person has one of their own.
+- In the sound step a film without a sound track is said. The step then waits for the person's yes.
 - Refuse when `state.step` is null (say: call next_step).
 - Each file: `ctx.path`, a real file, not empty, modified after `state.opened[state.step]` (allow 2 seconds).
   `type = fileType(rel)` (records.mjs; `film.png`, the frame sheet of Remi Studio, is a film); refuse null. `sha256 = sha256(bytes)`.
@@ -111,6 +117,14 @@ A mark also holds `commit` and `sameGame` (better than a low mark with the same 
   Say in plain words where players fall, stop and how long they play, and on how many runs it stands.
 - The GDScript is copied into the game with `ctx.writeNew`; it writes only on the device: no name, no sending.
 
+**make_page** `{}`
+- First call: writes `director/page.json` (`starter` in `lib/page.mjs`). Later calls check it: `lib/page.mjs` (words, pictures, age, AI, licences),
+  `lib/build.mjs` (the web build, its number, is it older than the game), `director/phone/phone.json` (written by `phone.mjs`, for that very build).
+- Nothing missing: lays the package in `director/page` (`lib/zip.mjs`, no package needed) and `CHECK.txt`, which is the proof of the step.
+  One thing missing: no package, and an old `CHECK.txt` goes. Never a network call. docs/publishing.md.
+- `phone.mjs` and `trailer.mjs` are programs of their own, never loaded by the server. The first drives a browser of this computer over 127.0.0.1,
+  the second calls ffmpeg (`lib/cut.mjs` holds the sums: beats to frames, order, the beat of music). docs/trailers.md.
+
 **learn** `{ step, lesson, measure, before, after }`
 - Keep only with proof: two marks, or two sets of numbers read at two commits of the game, for a step that was built. Add to `state.lessons` and `director/LESSONS.md`.
   Proposes only; never changes `steps.json`.
@@ -130,8 +144,11 @@ A person's own entry of a studio is changed only if it holds nothing private, an
 ## Steps
 
 `steps.json`: one row per step (`id, title, what, why, studio, use, read, done, proof, marks, yes, check`).
-`variants` by kind or `2d`/`3d`: `read` is added, `use` replaces that studio's list, `add` is added to `what`,
-anything else replaces. `repeat: "rooms"` becomes one row for every two rooms between room 1 and the boss room.
+`variants` by kind or `2d`/`3d` (a step can have its own): `own: true` is a whole new step. Else `read` is added, `use` replaces that studio's list, `add` is added to `what`,
+anything else replaces. `repeat: "rooms"` becomes one row for every two rooms between room 1 and the boss room, `"pieces"` one for
+every two road pieces after the first.
+Remi's 3D starter and endless run wait on a title screen, so there `look op=scene` (and, in them, `look op=move`)
+becomes pictures of the running game: game op=start, input, step, shot or strip.
 `mend` is used when the weakest mark is under 7, `two` when two rounds gained under 0.3, `fix` for a complaint.
 `tests/real_tools.test.mjs` checks every named tool and skill against the three real servers
 (set `NERIN_SKILLS`, `NERIN_COMET`, `NERIN_REMI` to their folders).

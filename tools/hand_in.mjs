@@ -2,10 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { ignored } from "../lib/changes.mjs";
 import { line } from "../lib/plan.mjs";
-import { fileType, PASS_MARK, sha256, weakest } from "../lib/records.mjs";
+import { fileType, PASS_MARK, sha256, SHEET, weakest } from "../lib/records.mjs";
 import { stepList } from "../lib/steps.mjs";
+import { dropOld, forget, keepOut } from "../lib/tidy.mjs";
 
-const OWN = /^director\/(game|rooms|person|lessons|state[^/]*|board)\.(md|json|html)$/i;
+const OWN = /^director\/(game|rooms|road|person|lessons|state[^/]*|board)\.(md|json|html)$/i;
 const MOST = 200 * 1024 * 1024;
 const PASTED = 1_000_000; // letters
 // How a picture or film file starts. A text renamed to .png is not a picture.
@@ -75,13 +76,20 @@ const keep = (ctx, step, text) => fresh(ctx, step, ".txt", (rel) => {
 // Filming again writes over the last film. So what comes from a folder that is not part of the game (film frames,
 // shots) or is a film.png is kept as a copy in the records, and the copy is the proof.
 function safe(ctx, step, file) {
-  if (!ignored(ctx.game, file.path) && !/(^|\/)(shots\/|film\.png$)/i.test(file.path)) return file;
+  if (!ignored(ctx.game, file.path) && !/(^|\/)shots\//i.test(file.path) && !SHEET.test(file.path)) return file;
   const rel = fresh(ctx, step, `/${path.posix.basename(file.path)}`, (to) => {
     fs.mkdirSync(path.dirname(ctx.path(to)), { recursive: true });
     fs.copyFileSync(ctx.path(file.path), ctx.path(to), fs.constants.COPYFILE_EXCL);
   });
   return { ...file, path: rel };
 }
+
+// A film can only be heard when it holds a sound track. How each kind of file names one.
+const SOUND = { mp4: "soun", mov: "soun", webm: "A_", ogv: "vorbis", avi: "auds" };
+const silent = (ctx, file) => {
+  const word = SOUND[file.path.split(".").pop().toLowerCase()];
+  return !word || !fs.readFileSync(ctx.path(file.path)).includes(word);
+};
 
 export default {
   name: "hand_in",
@@ -114,9 +122,14 @@ export default {
       if (pasted !== undefined) got.push(look(ctx, keep(ctx, state.step, pasted), since, mended));
       const failed = got.some((g) => g.failed);
       state.proof.push({ step: state.step, at: ctx.now(), by, commit: ctx.commit(got.map((g) => g.file)), failed, files: got.map((g) => safe(ctx, state.step, g.file)) });
+      forget(ctx, state.step); // so that nobody marks pictures of yesterday
+      dropOld(ctx, state, state.step);
+      keepOut(ctx, state);
+      const films = state.proof.at(-1).files.filter((f) => f.type === "film");
+      const mute = state.step === "sound" && films.length && films.every((f) => silent(ctx, f)) ? "\nThere is no sound in this film. Hand in one that can be heard (look op=movie, needs ffmpeg)." : "";
       const kept = `Kept ${got.length} file(s) for the step ${state.step}.`;
       if (failed) return `${kept}\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again.`;
-      return `${kept}\nA changed file or a new commit makes this proof invalid. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
+      return `${kept}${mute}\nA changed file or a new commit makes this proof invalid. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
     });
   },
 };

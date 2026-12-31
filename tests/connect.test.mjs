@@ -209,12 +209,13 @@ const missing = Object.keys(REAL).filter((k) => !REAL[k]);
 test("all four real studios start from the written entries and list their tools", { skip: missing.length ? `not on this computer: ${missing}` : false }, async (t) => {
   const box = scratch(t);
   const from = [...Object.entries(REAL), ["director", HERE]].flatMap(([k, p]) => ["--from", `${k}=${p}`]);
-  for (const app of Object.keys(APPS)) {
+  const apps = Object.keys(APPS).filter((app) => APPS[app].key); // ghost-code has no servers to start
+  for (const app of apps) {
     const got = connect(box, [app, "--game", box.game, ...from, "--write"]);
     assert.equal(got.status, 0, got.stderr + got.stdout);
   }
   const seen = new Map();
-  for (const app of Object.keys(APPS)) {
+  for (const app of apps) {
     const entries = read(appFile(app, process.platform, box.home, box.env, box.game))[APPS[app].key];
     for (const name of NAMES) {
       const what = JSON.stringify([entries[name].command, entries[name].args, entries[name].env]);
@@ -224,7 +225,8 @@ test("all four real studios start from the written entries and list their tools"
   const count = Object.fromEntries([...seen.values()].map((s) => [s.name, s.tools.length]));
   t.diagnostic(`tools listed: ${JSON.stringify(count)}`);
   assert.equal(count["ghost-game-skills"], 9);
-  assert.equal(count["comet-kit"], 14);
+  assert.equal(count["comet-kit"], 17);
+  assert.ok([...seen.values()].find((s) => s.name === "comet-kit").tools.includes("make_hero"));
   assert.ok(count.remi > 0);
   assert.ok([...seen.values()].find((s) => s.name === "nerin-director").tools.includes("next_step"));
 });

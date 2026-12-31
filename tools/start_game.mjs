@@ -1,12 +1,13 @@
 import { sha256 } from "../lib/records.mjs";
-import { FIELDS, gameMd, line, missing, planPart, QUESTIONS, roomsMd } from "../lib/plan.mjs";
+import { FIELDS, gameMd, line, missing, planMd, planPart, QUESTIONS } from "../lib/plan.mjs";
+import { planFile, roadPlanned } from "../lib/road.mjs";
 
 const str = { type: "string" };
 const strs = { type: "array", items: str };
 
 export default {
   name: "start_game",
-  description: "Start a game or add to its idea and plan. Send what the person said; ask what comes back. Writes director/GAME.md and ROOMS.md; never over a person's text.",
+  description: "Start a game or add to its idea and plan. Send what the person said; ask what comes back. Writes director/GAME.md and ROOMS.md (runner: ROAD.md); never over a person's text.",
   inputSchema: {
     type: "object",
     properties: {
@@ -14,6 +15,8 @@ export default {
       dimension: { ...str, description: "2d or 3d" },
       jobs: { ...strs, description: "what the tool does, 3 or more" }, foes: strs, boss: str, ending: str,
       suggested: { ...strs, description: "fields YOU made up or chose for them (hero, world, boss, foes, rooms ...)" },
+      pieces: { type: "array", description: "runner: road pieces", items: { type: "object", properties: { what: str, trick: str } } },
+      stages: { type: "array", description: "runner: speed stages", items: { type: "object", properties: { metres: { type: "number" }, speed: { type: "number" } } } },
       rooms: { type: "array", description: "all rooms, boss room last", items: { type: "object", properties: { what: str, trick: str, foes: str, minutes: { type: "number" } } } },
     },
   },
@@ -47,7 +50,9 @@ export default {
     }
     // A file is filled again only while it is exactly what the Director wrote.
     // One record for each file, so that a stop half way does not turn our own file into "a person's text".
-    const said = Object.entries({ "director/GAME.md": gameMd(idea), "director/ROOMS.md": roomsMd(idea) }).map(([rel, text]) => ctx.change((state) => {
+    const road = roadPlanned(ctx, ctx.read());
+    // GAME.md of a runner planned in rooms keeps its boss: it is written as it was then.
+    const said = Object.entries({ "director/GAME.md": gameMd(idea, road), [planFile(road)]: planMd(idea, road) }).map(([rel, text]) => ctx.change((state) => {
       const there = ctx.readText(rel);
       if (there === text) return `${rel} is up to date.`;
       if (there === null) ctx.writeNew(rel, text);
@@ -56,6 +61,7 @@ export default {
       state.written[rel] = sha256(text);
       return `Wrote ${rel}.`;
     }));
-    return [...said, "Fill what is still empty (jobs, foes, boss, ending, rooms) with the person, then call check_plan."].join("\n");
+    const open = road ? "jobs, foes (things in the way), ending (what ends a run), pieces, stages" : "jobs, foes, boss, ending, rooms";
+    return [...said, `Fill what is still empty (${open}) with the person, then call check_plan.`].join("\n");
   },
 };

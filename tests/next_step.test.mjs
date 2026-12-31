@@ -139,7 +139,7 @@ test("rooms two by two, then boss to players, then finished", (t) => {
     seen.push(ctx.read().step);
     handIn(ctx, ["picture", "film", "test", "data"]); mark(ctx, ALL); say(ctx, "good", "yes");
   }
-  assert.deepEqual(seen, ["grayboxes", "hero", "first-room", "look", "rooms-2-3", "rooms-4", "boss", "sound", "robot-test", "phone", "players"]);
+  assert.deepEqual(seen, ["grayboxes", "hero", "first-room", "look", "rooms-2-3", "rooms-4", "boss", "sound", "robot-test", "phone", "players", "publish"]);
   assert.match(step(ctx), /^FINISHED/);
 });
 
@@ -147,7 +147,7 @@ test("kinds of games and 3D change the step", () => {
   const rows = (kind, dimension) => stepList({ idea: { ...IDEA, kind, dimension }, plan: null });
   const get = (list, key) => list.find((r) => r.id === key);
   assert.ok(get(rows("duel", "2d"), "grayboxes").use.remi.join().includes("kind=duel"));
-  assert.ok(get(rows("action", "3d"), "hero").use.comet.includes("make_3d"));
+  assert.ok(get(rows("action", "3d"), "hero").use.comet.includes("make_hero for=remi-adventure"));
   assert.ok(get(rows("action", "3d"), "grayboxes").use.remi.includes("studio op=new kind=adventure folder=godot"));
 });
 
@@ -208,13 +208,17 @@ test("3D films with game op=strip: look op=move cannot film on Remi's 3D starter
     const rows = [...stepList({ idea, plan: PLAN }), ...[special("fix"), ...Object.values(special("mend"))].map((r) => fitted(r, idea))];
     for (const row of rows.filter((r) => r.use?.remi)) assert.ok(!row.use.remi.includes("look op=move"), `${kind} ${row.title || row.what}`);
     for (const row of [boxes({ kind, dimension: "3d" }), fitted(special("mend").hits, idea)]) {
-      assert.ok(row.use.remi.includes("game op=start") && row.use.remi.includes("game op=strip"), row.what);
-      assert.match(row.what, /game op=strip do="tap jump" around=hero to=shots\/film\.png/);
+      const at = (op) => row.use.remi.indexOf(`game op=${op}`);
+      // The starter waits on its title screen: a jump leaves it, then the film shows a jump, a walk and cuts.
+      assert.ok(at("start") >= 0 && at("start") < at("input") && at("input") < at("strip"), row.use.remi.join());
+      assert.match(row.what, /game op=input do="tap jump at 40"/);
+      assert.match(row.what, /game op=strip do="tap jump at 8, hold up at 40 for 30, tap x at 84, tap x at 102" count=12 every=10 to=shots\/film\.png/);
       assert.doesNotMatch(row.what, /look op=move makes/);
     }
   }
   const flat = { ...IDEA, dimension: "2d" };
-  assert.equal(fitted(special("mend").hits, flat), special("mend").hits, "2D films with look op=move as before");
+  const hits = fitted(special("mend").hits, flat).use.remi;
+  assert.ok(hits.includes("look op=move") && !hits.includes("game op=strip"), "2D films with look op=move as before");
 });
 
 test("next_step mends a 3D game without look op=move too", (t) => {

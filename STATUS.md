@@ -1,17 +1,57 @@
 # Status
 
 ## Built
-- One local MCP server with ten tools: start_game, check_plan, next_step, hand_in, judge, save_mark, person_says,
-  player_numbers, learn, show_board. Code only: no AI call, no network, no packages.
-- studio.mjs: the same ten tools as one plain command, for Ghost Code and every agent with a terminal. SKILL.md tells it the way.
+- One local MCP server with eleven tools: start_game, check_plan, next_step, hand_in, judge, save_mark, person_says,
+  player_numbers, make_page, learn, show_board. Code only: no AI call, no network, no packages.
+- studio.mjs: the same eleven tools as one plain command, for Ghost Code and every agent with a terminal. SKILL.md tells it the way.
 - connect.mjs puts all four studios into claude-code, claude-desktop, cursor or vscode, and takes them out again.
-- Twelve or more steps from idea to players, each passed only with proof, marks and your yes where needed.
+  connect update brings the fetched studios up to date, by fast forward only. A linked Node is written as the link.
+  For ghost-code it writes director/STUDIOS.md; next_step in a terminal prints whole command lines.
+- Thirteen or more steps from idea to the page of the game, each passed only with proof, marks and your yes where needed.
 - The owner's page: director/board.html. A play log script for Godot 4.
+- An endless runner plans road pieces, speed stages and what ends a run (director/ROAD.md), and is marked for feeling.
+- In 3D and in a runner, every picture and film is of the run, past the title screen.
+- New rooms and the boss are filmed where they are, by a robot that plays them, and it has to get through every room.
+- The sound step waits for a person who listened. Films stay out of git, and old tries go from the disk.
+- The last step gets the page for itch.io or the web ready (docs/publishing.md). phone.mjs starts the web build once.
+  trailer.mjs cuts films of the game into a short trailer on the beat of its music, with ffmpeg only (docs/trailers.md).
+
+## One real game
+- docs/one-real-game.md: a small whole game through every step, what broke in the Director and was mended, what was not checked.
 
 ## Tried
 - 133 tests: 132 pass, 1 skipped. The skipped one needs Godot 4.7 (NERIN_GODOT). It passed when run.
 - A real run with Godot 4.7 on Linux: Remi Studio made the game in godot/, the feel tricks went in, its tests were
   green, a film frame sheet was handed in and judged, and the board was made.
+
+## A whole game, walked (tests/whole_game.test.mjs)
+A ninja who saves the lanterns of a village, from an empty folder to a web build for a phone, with the real Comet Kit,
+Remi Studio, Ghost Game Skills and Godot 4.7.2 on Linux. Every yes, mark and player number was SIMULATED.
+- Terminal only, printed commands unchanged: 2D all 13 steps (web build 39 MB), 3D all 13 steps (40 MB), on 2026-12-31.
+- MCP with the four servers: the first five steps, 2D and 3D. The sixth is given.
+- The changes to the game are few and small. One stretch of ledge or one lantern stands for "one more room".
+- Both web builds started in Chromium at 390 x 844 and took a key, with no error.
+- Run it: NERIN_WHOLE=1 node --test tests/whole_game.test.mjs, about 22 minutes. In parts: see the top of the file.
+
+Found and mended here: 2D pictures and moving films showed the title screen; the phone and players steps printed the
+yes before the proof, so they never passed; a long terminal answer could be cut inside a command; the 3D hero step
+did not say over MCP to move Remi's starter hero aside; an empty heading; one move's film passed for rooms and boss.
+
+Found in other studios, not changed:
+- Remi Studio, 3D web build on a phone held upright (project export preset=Web to=build/index.html, 390 x 844): the
+  title and a button are cut at both sides. The 2D build is a small band in the middle of the screen.
+- Remi Studio has no tool that moves or removes a file, so an MCP app without a file tool stops at the 3D hero.
+- Comet Kit make_hero leaves out words it does not know (lantern, hood): it says so only under "unknown".
+- Remi Studio test playtest times=20 plays 25 rounds, and the 2D starter came out "TOO EASY".
+
+Not proven:
+- Whether a game is good. No judge looked; the marks were made up and say so.
+- No real person, phone, Mac, Ghost Code task or AI app. A test script did the maker's work, not a model.
+- Only the kinds action (2D) and adventure (3D). Runner, castle, duel, run-shoot and rhythm were not walked.
+- The robot that goes through every room is a machine: it shows that a room can be finished, not that it is fair or fun.
+  It was tried in all six starters the Director uses and in a copy of a game with four rooms and a boss. Not in a runner.
+- Over MCP past step five.
+- The walk needs Godot's web export template. Without it the two terminal walks are skipped.
 
 ## Weak
 - Code cannot know who really judged, whether a yes was really said, or whether a picture shows this game.
@@ -21,15 +61,15 @@
 - A new file in the game after `hand_in` (a saved screenshot, a new Comet design) makes the proof stale, so hand in last.
 - A film that comes out byte for byte the same after an unrelated change cannot be marked a second time.
 - The hero step asks for designs labelled A, B, C. Code does not check that the labels are there.
-- No mark asks "does it have the feeling". Only the plan step asks how the tool makes the feeling stronger.
+- Only a runner has a mark for the feeling. In the other kinds only the plan step asks about it.
 - Gray boxes start from Remi Studio's drawn stand-in hero, not from plain boxes.
 - The art styles offered are the two Comet Kit can draw. Another style is warned about, with no tool for it.
-- connect has no update command. Its settings hold full paths of one computer; do not commit them or their .bak.
+- connect update moves only the studios connect fetched, not the Director itself (git pull). Its settings hold full paths of one computer; do not commit them or their .bak.
 - One project folder per game: godot/ inside the game folder.
 
 ## Not checked
 - Ghost Code has not used studio.mjs in a real task yet.
 - No real AI app has loaded the four. Nothing was tried on a Mac, iPhone or iPad.
 - No download from GitHub was done. This repository has to be pushed, and the other three have to be there.
-- No whole game was built with it. Past the hero step the flow ran only in tests with small stand-in files.
-- Moving films (ffmpeg) through the Director, Windows, and 3D games were not tried with the real studios.
+- Past the walk above, no whole game was built with it.
+- Windows was not tried.

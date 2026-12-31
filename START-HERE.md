@@ -18,7 +18,11 @@ The second line only shows what it will do. If that looks right, run it again wi
 The Godot project is made in the folder `godot` inside your game.
 It gets the other three studios with your own GitHub sign-in. It never asks for a key.
 Using another app? Write claude-desktop, cursor or vscode in place of claude-code.
+For Ghost Code (or any agent with a terminal) write ghost-code: it gets `director/STUDIOS.md`, a page of commands.
 To take the four out again, write `off` before the app name (and `--write` at the end).
+Now and then, bring the studios up to date. A studio you edited is left as it is, and it says so:
+
+    cd ~/nerin-director && git pull && node connect.mjs update
 
 ## Start the app and type this
 In the Terminal: `cd ~/games/my-game && claude`. Say yes when it asks to use the four servers. Then paste:
