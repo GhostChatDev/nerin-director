@@ -369,3 +369,55 @@ test("in a terminal the text leaves out what the commands say, and gray boxes sa
   ctx.terminal = false;
   assert.match(next.run({}, ctx), /tools and ops:[^]*Read first/);
 });
+
+// ---- what the fifth one tripped over ----
+
+test("gray boxes say how a weapon is made before there is a game, and how long its baking takes", (t) => {
+  const ctx = Object.assign(atGrayboxes(t), { terminal: true });
+  ctx.change((s) => { s.idea.style = "pixel art"; });
+  assert.match(next.run({}, ctx), /game\/arms\.json[^]*minutes[^]*game\/armory\.gd[^]*SIGNS/);
+});
+
+test("what was understood by the kind is said", (t) => {
+  const ctx = ctxFor(tmpGame(t));
+  assert.match(start.run({ ...IDEA, kind: "action platformer" }, ctx), /I read "action platformer" as the kind action/);
+  assert.doesNotMatch(start.run({ kind: "action" }, ctx), /I read/);
+});
+
+test("a board on a computer without the films keeps the pictures it had, and says so", (t) => {
+  const ctx = at(t, "grayboxes");
+  next.run({}, ctx);
+  hand.run({ files: [put(ctx, "godot/shots/film.png")], test_output: GREEN, by: "b" }, ctx);
+  board.run({}, ctx);
+  const page = () => fs.readFileSync(ctx.path("director/board.html"), "utf8");
+  assert.match(page(), /data:image\/png/);
+  fs.rmSync(ctx.path("director/proof"), { recursive: true });
+  assert.match(board.run({}, ctx), /films are not on this computer/);
+  assert.match(page(), /data:image\/png/);
+  assert.match(page(), /not on this computer/);
+});
+
+test("the 2D hero step is a numbered list, and the pick is kept and shown", (t) => {
+  const ctx = at(t, "hero");
+  let text = next.run({}, ctx);
+  for (const n of [1, 2, 3, 4, 5]) assert.match(text, new RegExp(`\\n  ${n}\\. `));
+  assert.match(text, /"kind":"note"/);
+  assert.match(said(ctx, "B, the round one", "note"), /Kept/);
+  text = next.run({}, ctx);
+  assert.match(text, /The person's pick: "B, the round one"/);
+});
+
+test("a hand-in that does not count says so first, with exit code 1", (t) => {
+  const ctx = at(t, "grayboxes");
+  next.run({}, ctx);
+  put(ctx, "red.txt", "RED: 1 of 3");
+  const got = spawnSync(process.execPath, [path.join(ROOT, "studio.mjs"), "hand_in", '{"files":["red.txt"],"by":"b"}'], { cwd: ctx.game, encoding: "utf8" });
+  assert.match(got.stdout, /^NOT COUNTED/);
+  assert.equal(got.status, 1);
+});
+
+test("the look: the change stands between the two pictures", (t) => {
+  const text = next.run({}, at(t, "look"));
+  const [before, change, after] = ["shots/before.png", "Make your change before", "to=shots/after.png"].map((w) => text.indexOf(w));
+  assert.ok(before > 0 && before < change && change < after, text);
+});

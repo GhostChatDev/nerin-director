@@ -35,7 +35,7 @@ the command of each one. Already have them? Add `--from skills=FOLDER`, `--from 
 ## The person's words
 - Write a yes with `person_says` only when the person really wrote it, in their own words, after they saw the proof.
 - A no counts too: `next_step` says it again until something new is handed in.
-- "I do not like the jump" is a `complaint`: keep it word for word, and mend that before anything new.
+- "I do not like the jump" is a complaint: keep it with `person_says` and `"kind":"complaint"`, word for word, and mend that before anything new.
 
 ## When it says no
 | It says | Do |

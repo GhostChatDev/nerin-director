@@ -23,19 +23,19 @@
   at once after a crash, connecting again threw away a person's settings.
 - Windows and Mac were thought through and imitated on Linux, not tried.
 
-## Tried by four AIs that had never seen it (2026-12-31)
+## Tried by five AIs that had never seen it (2026-12-31)
 Each got SKILL.md, an empty folder and the same task, and came as far as the first room. The marks are SIMULATED (an AI, no person), of 100.
-What each tripped over was mended before the next; what the fourth found is mended too, and nobody marked it after that.
+What each tripped over was mended before the next; what the fifth found is mended too, and nobody marked it after that.
 
-| | 1st | 2nd | 3rd | 4th |
-|---|---|---|---|---|
-| clear: what to do next | 72 | 80 | 84 | 84 |
-| right: is it true | 74 | 78 | 76 | 86 |
-| fair: refuses only what is wrong | 80 | 90 | 84 | 87 |
-| safe: records, files, words | 85 | 86 | 82 | 90 |
-| texts | 70 | 74 | 82 | 80 |
+| | 1st | 2nd | 3rd | 4th | 5th |
+|---|---|---|---|---|---|
+| clear: what to do next | 72 | 80 | 84 | 84 | 82 |
+| right: is it true | 74 | 78 | 76 | 86 | 86 |
+| fair: refuses only what is wrong | 80 | 90 | 84 | 87 | 92 |
+| safe: records, files, words | 85 | 86 | 82 | 90 | 87 |
+| texts | 70 | 74 | 82 | 80 | 80 |
 
-Still weak by their word: Remi Studio's starter tests know the starter's own map, so a first room of one's own turns some of them red.
+Remi Studio's starter tests knew only the starter's own map; that is mended on a branch there. Baking one weapon still bakes all of them (3 minutes).
 tests/first_user.test.mjs holds what was mended.
 
 ## One real game

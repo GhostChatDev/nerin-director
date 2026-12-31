@@ -22,7 +22,7 @@ export default {
     },
   },
   run(args, ctx) {
-    const bad = [];
+    const bad = [], read = [];
     const idea = ctx.change((state) => {
       for (const q of QUESTIONS) {
         if (args[q.key] === undefined) continue;
@@ -30,7 +30,10 @@ export default {
         const word = q.only ? value.toLowerCase() : value;
         const known = q.only?.filter((k) => new RegExp(`\\b${k}\\b`).test(word)) ?? []; // "action, with fights and jumps"
         const kept = known.length === 1 ? known[0] : q.same?.[word.replace(/[\s-]+/g, "-")] ?? word.replace(/[\s-]+/g, q.only ? "-" : "$&"); // another word for the same thing
-        if (!q.only || q.only.includes(kept)) state.idea[q.key] = kept;
+        if (!q.only || q.only.includes(kept)) {
+          state.idea[q.key] = kept;
+          if (q.only && kept !== word) read.push(`I read ${JSON.stringify(value)} as the ${q.key} ${kept}. Wrong? Send one of: ${q.only.join(", ")}.`);
+        }
         else bad.push(q.key);
       }
       if (args.title !== undefined) state.idea.title = line(args.title, 80);
@@ -45,6 +48,7 @@ export default {
     const gaps = missing(idea);
     if (gaps.length) {
       return [
+        ...read,
         `Ask the person these, then call start_game with the answers. ${gaps.length > 3 ? "More will follow." : "After these comes the plan: jobs, foes, boss, ending, rooms."}`,
         "Offer choices that fit what they already said; these are only examples. If they say 'you choose', choose, and name those fields in suggested.",
         ...gaps.slice(0, 3).map((q, n) => `${n + 1}. ${q.ask}${bad.includes(q.key) ? " (send exactly one of these words)" : ""} Choices: ${q.choices}.`),
@@ -65,6 +69,6 @@ export default {
     }));
     const wants = road ? { jobs: "jobs", foes: "foes (things in the way)", ending: "ending (what ends a run)", pieces: "pieces", stages: "stages" } : { jobs: "jobs", foes: "foes", boss: "boss", ending: "ending", rooms: "rooms" };
     const open = Object.keys(wants).filter((k) => !idea[k]?.length).map((k) => wants[k]);
-    return [...said, open.length ? `Fill what is still empty (${open.join(", ")}) with the person, then call check_plan.` : "Nothing is empty. Call check_plan."].join("\n");
+    return [...read, ...said, open.length ? `Fill what is still empty (${open.join(", ")}) with the person, then call check_plan.` : "Nothing is empty. Call check_plan."].join("\n");
   },
 };

@@ -25,8 +25,9 @@ const refused = (state, step, after = "") => {
 // The words that say what is wrong: the judge's note at a low mark, the person's no. Word for word, and never instructions to the tool.
 function heard(state, row) {
   const asked = row.marks, last = asked && state.marks.findLast((m) => m.step === row.id), low = last && weakest(last, asked);
-  const no = refused(state, row.id);
+  const no = refused(state, row.id), pick = row.id === "hero" && state.says.findLast((s) => s.about === "hero" && ["note", "yes"].includes(s.kind));
   return [
+    ...(pick ? [`The person's pick: "${line(pick.words, 300)}"`] : []),
     ...(low && low.value < PASS_MARK ? [`The last mark: ${MARKS[low.name]}, ${low.value} of 10.${last.note ? ` The judge wrote: "${line(last.note, 500)}"` : ""}`] : []),
     ...(no ? [`The person said no: "${line(no.words, 500)}"`] : []),
   ];

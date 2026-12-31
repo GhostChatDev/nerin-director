@@ -154,7 +154,7 @@ export default {
       const kept = `Kept ${got.length} file(s) for the step ${state.step}.`;
       const types = got.map((g) => g.file.type), lacks = (stepList(state).find((r) => r.id === state.step)?.proof ?? []).filter((p) => !types.includes(p));
       const gap = lacks.length ? `\nStill missing for this step: ${lacks.join(", ")}. Hand in everything together, in one call.` : "";
-      if (failed) return `${kept}\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again. Only when a test of the starter asks for the starter's own map, and the agreed plan wants another room: change what it expects to what the plan says, take no check out, and tell the person.`;
+      if (failed) return `NOT COUNTED. ${kept}\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again. Only when a test of the starter asks for the starter's own map, and the agreed plan wants another room: change what it expects to what the plan says, take no check out, and tell the person.`;
       return `${kept}${mute}${dated}${stays}${flat}${gap}\nA change of the game or of these files makes this proof old. Committing the same game is fine. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
     });
   },
