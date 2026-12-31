@@ -236,3 +236,15 @@ test("every printed command can be pasted as it is", (t) => {
     }
   }
 });
+
+test("what is painted by several commands is one word, bake, and it stops at a broken script", (t) => {
+  const game = tmpGame(t), said = [], tool = path.join(game, "godot.mjs");
+  fs.mkdirSync(path.join(game, "director"));
+  fs.writeFileSync(tool, 'console.log(process.argv.includes("place=bad") ? "SCRIPT ERROR: Parse Error: line 3" : "fine")');
+  const run = (list) => { said.length = 0; fs.writeFileSync(path.join(game, "director/film.json"), JSON.stringify({ bake: list })); return film({ game, project: game, door: "none", words: ["bake"], say: (s) => said.push(s) }); };
+  assert.equal(run([[process.execPath, tool, "place=good"], [process.execPath, tool, "--import"]]), 0);
+  assert.equal(said.join("|"), "place=good: done|import: done");
+  assert.equal(run([[process.execPath, tool, "place=bad"], [process.execPath, tool, "--import"]]), 1);
+  assert.match(said.join(), /STOPPED at place=bad\nSCRIPT ERROR: Parse Error: line 3/);
+  assert.equal(film({ game, project: game, door: "none", words: [], say: (s) => said.push(s) }), 1, "bake is no film");
+});
