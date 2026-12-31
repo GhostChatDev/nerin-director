@@ -28,7 +28,8 @@ export default {
         if (args[q.key] === undefined) continue;
         const value = line(args[q.key]);
         const word = q.only ? value.toLowerCase() : value;
-        const kept = q.same?.[word.replace(/[\s-]+/g, "-")] ?? word.replace(/[\s-]+/g, q.only ? "-" : "$&"); // another word for the same thing
+        const known = q.only?.filter((k) => new RegExp(`\\b${k}\\b`).test(word)) ?? []; // "action, with fights and jumps"
+        const kept = known.length === 1 ? known[0] : q.same?.[word.replace(/[\s-]+/g, "-")] ?? word.replace(/[\s-]+/g, q.only ? "-" : "$&"); // another word for the same thing
         if (!q.only || q.only.includes(kept)) state.idea[q.key] = kept;
         else bad.push(q.key);
       }
@@ -46,7 +47,7 @@ export default {
       return [
         `Ask the person these, then call start_game with the answers. ${gaps.length > 3 ? "More will follow." : "After these comes the plan: jobs, foes, boss, ending, rooms."}`,
         "Offer choices that fit what they already said; these are only examples. If they say 'you choose', choose, and name those fields in suggested.",
-        ...gaps.slice(0, 3).map((q, n) => `${n + 1}. ${q.ask}${bad.includes(q.key) ? " (pick one of the choices)" : ""} Choices: ${q.choices}.`),
+        ...gaps.slice(0, 3).map((q, n) => `${n + 1}. ${q.ask}${bad.includes(q.key) ? " (send exactly one of these words)" : ""} Choices: ${q.choices}.`),
       ].join("\n");
     }
     // A file is filled again only while it is exactly what the Director wrote.

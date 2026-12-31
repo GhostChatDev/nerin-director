@@ -10,6 +10,7 @@ import hand from "../tools/hand_in.mjs";
 import judge from "../tools/judge.mjs";
 import next from "../tools/next_step.mjs";
 import mark from "../tools/save_mark.mjs";
+import say from "../tools/person_says.mjs";
 import board from "../tools/show_board.mjs";
 import start from "../tools/start_game.mjs";
 import { ctxFor, IDEA, PLAN, ROOT, tmpGame } from "./helpers.mjs";
@@ -321,4 +322,50 @@ test("the short word works beside a variable of the same name, and the style is 
   assert.match(next.run({}, ctx), /What: First ask the person: Comet Kit draws pixel art or smooth 3D shapes/);
   spawnSync(process.execPath, [path.join(ROOT, "studio.mjs"), "next_step"], { cwd: ctx.game });
   assert.equal(spawnSync(process.execPath, ["director/go.mjs", "remi", "x"], { cwd: ctx.game, encoding: "utf8", env: { ...process.env, STUDIO: "/wrong" } }).stdout.trim(), "S none");
+});
+
+// ---- what the fourth one tripped over ----
+
+test("an answer about a mended complaint can name it", (t) => {
+  const ctx = at(t, "hero");
+  next.run({}, ctx);
+  said(ctx, "the lantern hangs wrong", "complaint");
+  const id = `fix-${ctx.read().says.at(-1).id}`;
+  next.run({}, ctx);
+  hand.run({ files: [put(ctx, "a.gif")], by: "b" }, ctx);
+  assert.match(next.run({}, ctx), new RegExp(`about: ${id}`));
+  assert.match(say.run({ words: "good now", kind: "yes", about: id }, ctx), /Kept/);
+  assert.equal(ctx.read().says.at(-1).about, id);
+  assert.throws(() => say.run({ words: "x", kind: "yes", about: "fix-99" }, ctx), /There is no step/);
+});
+
+test("a yes to proof that no longer counts is told at once", (t) => {
+  const ctx = at(t, "first-room");
+  next.run({}, ctx);
+  hand.run({ files: [put(ctx, "a.gif"), put(ctx, "b.png")], test_output: "RED: 1 of 3", by: "b" }, ctx);
+  assert.match(said(ctx, "nice", "yes"), /does not count \(the test output shows a fail\), so this yes passes nothing/);
+});
+
+test("a red test says also what to do when only the starter's map is meant", (t) => {
+  const ctx = at(t, "first-room");
+  next.run({}, ctx);
+  assert.match(hand.run({ test_output: "RED: 1 of 3", by: "b" }, ctx), /never the test[^]*starter[^]*agreed plan/);
+});
+
+test("a kind is understood out of a sentence, and what is still open is named", (t) => {
+  const ctx = ctxFor(tmpGame(t)), { style, ...most } = IDEA;
+  start.run({ ...most, kind: "SIMULATED: action, with fights and jumps", dimension: "2D please" }, ctx);
+  assert.deepEqual([ctx.read().idea.kind, ctx.read().idea.dimension], ["action", "2d"]);
+  assert.match(next.run({}, ctx), /Still missing: the whole idea \(start_game\)[^\n]*Art style/);
+  assert.match(start.run({ kind: "a runner or a duel" }, ctxFor(tmpGame(t))), /exactly one of these words/);
+});
+
+test("in a terminal the text leaves out what the commands say, and gray boxes say where the tool is drawn", (t) => {
+  const ctx = at(t, "grayboxes");
+  for (const f of ["game/arms.json", "tools/pictures/arms.py", "game/armory.gd"]) put(ctx, `godot/${f}`);
+  const text = next.run({}, ctx);
+  assert.doesNotMatch(text, /tools and ops:|Read first/);
+  assert.match(text, /game\/arms\.json[^]*game\/armory\.gd/);
+  ctx.terminal = false;
+  assert.match(next.run({}, ctx), /tools and ops:[^]*Read first/);
 });

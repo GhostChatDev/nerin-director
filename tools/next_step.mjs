@@ -34,7 +34,7 @@ function heard(state, row) {
 
 // What is still missing for a step, from the records. Empty: the step is done.
 export function lacks(ctx, state, row) {
-  if (row.check === "idea") return missing(state.idea).length || ctx.readText("director/GAME.md") === null ? ["the whole idea (start_game)"] : [];
+  if (row.check === "idea") return missing(state.idea).length || ctx.readText("director/GAME.md") === null ? [`the whole idea (start_game)${state.idea.hero || state.idea.kind ? `, still open: ${missing(state.idea).map((q) => q.label).join(", ") || "nothing, call it once more"}` : ""}`] : [];
   if (row.check === "plan") {
     if (state.plan?.hash !== planHash(ctx, state)) {
       const bad = planProblems(ctx, state)?.slice(0, 6) ?? [];
@@ -105,8 +105,8 @@ function text(row, list, open, says = []) {
     ...(row.plan ? [row.plan] : []),
     `Why: ${row.why}`,
     `Studio: ${STUDIOS[row.studio]}.`,
-    ...use,
-    ...(row.read?.length ? [`Read first (Ghost Game Skills, get_skill): ${row.read.join(", ")}.`, "Where a skill says otherwise, the Director's rules win."] : []),
+    ...(row.printed ? [] : use),
+    ...(row.read?.length && !row.printed ? [`Read first (Ghost Game Skills, get_skill): ${row.read.join(", ")}.`, "Where a skill says otherwise, the Director's rules win."] : []),
     `Done when: ${row.done}`,
     `Proof to hand in: ${row.proof?.length ? `${row.proof.join(", ")} (save the game first with a git commit, after git init once if there is no git; then make the files, then hand_in${row.proof.includes("test") ? "; the text of a test run may be pasted as test_output" : ""})` : row.check ? "none, code checks it" : "what shows it is mended (hand_in)"}`,
     ...(row.marks ? [`Marks: ${row.marks.join(", ")}. The weakest counts and must be ${PASS_MARK} or more.`] : []),
@@ -127,9 +127,9 @@ export default {
         const row = { ...(given.enter && handless(ctx) ? handmade(given) : given), plan: saysPlan(ctx, state, given) };
         const kinds = missingNow.map((m) => (/^a mark for /.test(m) ? "mark" : /^the person's yes/.test(m) ? "yes" : "work"));
         if (!row.check && kinds.length && !kinds.includes("work")) Object.assign(row, { left: kinds, files: latestProof(state, row.id).files.map((f) => f.path) });
-        if (ctx.terminal) row.what = short(row.what);
+        if (ctx.terminal) Object.assign(row, { what: short(row.what), printed: true }); // the commands below say the rest
         row.heard = heard(state, row);
-        const says = [...unseen(state).map((c) => `Mended, but not yet seen: "${line(c.words, 200)}". Show the person the new film and ask whether it is good now. Keep their answer with person_says; not good is a new complaint.`), ...(drifted(ctx, state) ? ["The plan was changed after the person's yes: call check_plan, show them what changed, and keep their answer with person_says (about: plan)."] : [])];
+        const says = [...unseen(state).map((c) => `Mended, but not yet seen: "${line(c.words, 200)}". Show the person the new film and ask whether it is good now. Keep their answer with person_says; not good is a new complaint (about: fix-${c.id}).`), ...(drifted(ctx, state) ? ["The plan was changed after the person's yes: call check_plan, show them what changed, and keep their answer with person_says (about: plan)."] : [])];
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
         const robot = putRobot(ctx, state, row);
