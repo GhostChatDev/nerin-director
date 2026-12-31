@@ -27,7 +27,7 @@ export default {
         if (args[q.key] === undefined) continue;
         const value = line(args[q.key]);
         const word = q.only ? value.toLowerCase() : value;
-        const kept = q.same?.[word] ?? word; // another word for the same thing
+        const kept = q.same?.[word.replace(/[\s-]+/g, "-")] ?? word.replace(/[\s-]+/g, q.only ? "-" : "$&"); // another word for the same thing
         if (!q.only || q.only.includes(kept)) state.idea[q.key] = kept;
         else bad.push(q.key);
       }

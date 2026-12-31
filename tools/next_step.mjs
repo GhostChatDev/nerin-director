@@ -26,7 +26,7 @@ function lacks(ctx, state, row) {
   else if (!proof) out.push("proof with hand_in");
   if (out.length) return out;
   // The robot is in the game: then its own test has to be in what was handed in.
-  if (row.id === "robot-test" && state.robot && !proof.files.some((f) => f.type === "test" && wentThrough(ctx.readText(f.path) ?? ""))) {
+  if (row.id === "robot-test" && state.robot && !proof.files.some((f) => f.type === "test" && wentThrough(ctx.path(f.path)))) {
     out.push("the robot's way through every room: hand in what test op=run words=every_room says too (tests/test_every_room.gd, all green), together with the whole test run");
   }
   const low = row.marks && weakest(markFor(state, row.id, proof), row.marks);
