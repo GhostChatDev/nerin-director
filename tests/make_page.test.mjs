@@ -201,11 +201,11 @@ test("the phone check says no to an error, an empty picture and a tap that does 
   }
 });
 
-test("nothing in the page tool can send, and the server never loads the phone check", () => {
+test("nothing in the page tool can send, and the server never loads the phone check or the trailer", () => {
   for (const f of ["tools/make_page.mjs", "lib/page.mjs", "lib/build.mjs", "lib/zip.mjs", "lib/picture.mjs"]) {
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), "utf8"), /node:(https?|net|tls|dgram|child_process)|\bfetch\(|WebSocket/, f);
   }
   for (const f of ["server.mjs", "studio.mjs", ...fs.readdirSync(path.join(ROOT, "lib")).map((n) => `lib/${n}`), ...fs.readdirSync(path.join(ROOT, "tools")).map((n) => `tools/${n}`)]) {
-    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), "utf8"), /from "[./]*phone\.mjs"/, f);
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), "utf8"), /from "[./]*(phone|trailer)\.mjs"/, f);
   }
 });

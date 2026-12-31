@@ -12,6 +12,7 @@
 - An endless runner plans road pieces, speed stages and what ends a run (director/ROAD.md), and is marked for feeling.
 - In 3D and in a runner, every picture and film is of the run, past the title screen.
 - The last step gets the page for itch.io or the web ready (docs/publishing.md). phone.mjs starts the web build once.
+  trailer.mjs cuts films of the game into a short trailer on the beat of its music, with ffmpeg only (docs/trailers.md).
 
 ## One real game
 - docs/one-real-game.md: a small whole game through every step, what broke in the Director and was mended, what was not checked.
@@ -24,7 +25,7 @@
 ## A whole game, walked (tests/whole_game.test.mjs)
 A ninja who saves the lanterns of a village, from an empty folder to a web build for a phone, with the real Comet Kit,
 Remi Studio, Ghost Game Skills and Godot 4.7.2 on Linux. Every yes, mark and player number was SIMULATED.
-- Terminal only, printed commands unchanged: 2D all 12 steps (web build 39 MB), 3D all 12 steps (40 MB).
+- Terminal only, printed commands unchanged: 2D all 13 steps (web build 39 MB), 3D all 13 steps (40 MB), on 2026-12-31.
 - MCP with the four servers: the first five steps, 2D and 3D. The sixth is given.
 - The changes to the game are few and small. One stretch of ledge or one lantern stands for "one more room".
 - Both web builds started in Chromium at 390 x 844 and took a key, with no error.

@@ -16,7 +16,9 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import { test } from "node:test";
+import zlib from "node:zlib";
 import { MARKS } from "../lib/records.mjs";
+import { crc32 } from "../lib/zip.mjs";
 import { ROOT } from "./helpers.mjs";
 
 const at = (env, name) => [process.env[env], path.join(ROOT, "..", name)].find((p) => p && fs.existsSync(p));
@@ -178,6 +180,14 @@ function walk(t, dimension, game, most) {
         files = ["logs/sim.jsonl"];
         run(`${director} player_numbers '${JSON.stringify({ files })}' --game ${game}`);
       }
+      // make_page as printed writes the list. A person fills it in; here it is made up, and says so. Then it is asked again.
+      if (director_ && command.includes(" make_page ")) {
+        assert.match(said, /I wrote director\/page\.json/);
+        page(game, d("page.json"));
+        const ready = run(command);
+        assert.match(ready, /^READY/m);
+        assert.match(ready, /LOOK {4}SIMULATED/);
+      }
       if (command.includes(" project export ")) {
         for (const made of ["index.html", "index.wasm", "index.pck"]) assert.ok(fs.statSync(path.join(game, "godot/build", made)).size > 0, made);
         const bytes = fs.readdirSync(path.join(game, "godot/build")).reduce((sum, f) => sum + fs.statSync(path.join(game, "godot/build", f)).size, 0);
@@ -191,6 +201,29 @@ function walk(t, dimension, game, most) {
   assert.ok(fs.existsSync(d("board.html")) || most, "the board");
   for (const s of slow) t.diagnostic(`OVER 100 SECONDS: ${s}`);
   t.diagnostic(`FINISHED (${dimension})`);
+}
+
+// The list of the page, filled in for nobody. The pictures are those of the phone check, the list picture is one flat colour.
+function page(game, file) {
+  const list = JSON.parse(fs.readFileSync(file, "utf8"));
+  const [wide, high] = [630, 500], head = Buffer.alloc(13);
+  head.writeUInt32BE(wide, 0); head.writeUInt32BE(high, 4); head.set([8, 2, 0, 0, 0], 8);
+  const part = (name, data) => {
+    const body = Buffer.concat([Buffer.from(name, "latin1"), data]), out = Buffer.alloc(8);
+    out.writeUInt32BE(data.length, 0); out.writeUInt32BE(crc32(body), 4);
+    return Buffer.concat([out.subarray(0, 4), body, out.subarray(4)]);
+  };
+  fs.mkdirSync(path.join(game, "store"), { recursive: true });
+  fs.writeFileSync(path.join(game, "store/cover.png"), Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), part("IHDR", head), part("IDAT", zlib.deflateSync(Buffer.alloc((wide * 3 + 1) * high, 60))), part("IEND", Buffer.alloc(0))]));
+  Object.assign(list, {
+    line: "Bring the stolen lanterns of a mountain village back, one roof at a time.",
+    about: [`${SIM} text of a test.`, "You are a ninja in a red scarf with a short blade and a lantern hook.", "Moth thieves took every light of the village. Cut them, and the light is yours."],
+    controls: { keys: "arrows walk, Z jump, X cut", touch: "round buttons under the thumbs" }, cover: "store/cover.png",
+    pictures: ["wide-1-start", "wide-2-tapped", "tall-1-start"].map((n) => `director/phone/${n}.png`), credits: [`${SIM} maker`],
+    age: Object.fromEntries(Object.keys(list.age).map((k) => [k, `${SIM} answer: no`])), ai: { used: true, for: `${SIM} answer: all of it, a test made it` },
+    licences: [{ what: "Godot Engine", by: "Godot Engine contributors", licence: "MIT", link: "https://godotengine.org/license" }],
+  });
+  fs.writeFileSync(file, JSON.stringify(list, null, 2));
 }
 
 // The picture the person sends from their phone: here a copy of the newest picture of the game, and it says so.
