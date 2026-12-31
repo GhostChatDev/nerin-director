@@ -67,7 +67,10 @@ test("2D hero: the text, the commands and the proof are one job", (t) => {
 test("the look: before and after are both handed in, and the judge is told which is which", (t) => {
   const ctx = at(t, "look"), text = next.run({}, ctx);
   assert.deepEqual(files(text), ["godot/shots/before.png", "godot/shots/after.png"]);
-  hand.run({ files: files(text).map((f, n) => put(ctx, f, `${n}`)), by: "b" }, ctx);
+  const both = files(text).map((f, n) => put(ctx, f, `${n}`)), soon = new Date(Date.now() + 500);
+  assert.throws(() => hand.run({ files: both, by: "b" }, ctx), /show the same game: nothing in it was changed after/, "no change between them is no before and after");
+  fs.utimesSync(ctx.path(put(ctx, "godot/game/place.gd", "bluer")), soon, soon);
+  hand.run({ files: both, by: "b" }, ctx);
   assert.match(judge.run({}, ctx), /look-picture-1\.png \(before the change\)[^]*look-picture-2\.png \(after the change\)/);
 });
 

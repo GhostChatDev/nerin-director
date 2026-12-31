@@ -62,6 +62,11 @@ function fromBefore(ctx, state, got) {
   const dir = godotDir(ctx.game);
   if (dir === null || [...SENT, "publish"].includes(state.step)) return;
   const names = got.map((g) => g.file.path), own = dir ? `${dir}/` : "";
+  // Two pictures of the same game show no change, whatever they are called.
+  const [before, after] = ["before", "after"].map((w) => names.find((n) => n === `${own}shots/${w}.png`));
+  if (before && after && !changedAfter(path.join(ctx.game, dir), fs.statSync(ctx.path(before)).mtimeMs - 2000)) {
+    throw new Error(`${before} and ${after} show the same game: nothing in it was changed after ${before} was made. Take the picture before from the game as it was: git stash, film before, git stash pop. Then film after.`);
+  }
   for (const { file, early } of got) {
     if (early || /(^|\/)before\b[^/]*$/i.test(file.path) || file.path.startsWith(`${own}art/`)) continue;
     const late = changedAfter(path.join(ctx.game, dir), fs.statSync(ctx.path(file.path)).mtimeMs);

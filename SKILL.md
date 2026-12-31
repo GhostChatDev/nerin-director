@@ -12,7 +12,7 @@ the command of each one. Already have them? Add `--from skills=FOLDER`, `--from 
 ## The round, again and again
 1. `node NERIN/studio.mjs next_step` says the one thing to do now, with the command line of every tool it names.
    Do only that step, its numbered parts in their order. `node director/go.mjs remi ...` is a short word for a studio on this game,
-   and `node director/go.mjs film` takes all films and pictures of the step (`film show` prints its single commands).
+   and `node director/go.mjs film` takes the films and pictures of the step (`film show` prints its single commands; a mend may have `film before` and `film after`).
 2. Build with the other studios: Ghost Game Skills (how), Comet Kit (art, sound), Remi Studio (the game).
 3. Look at your picture or film yourself and mend what is wrong. When it is good: commit the game, make the films and tests of
    it, and `hand_in` all files of the step in ONE call. A test run may be pasted as `test_output`.

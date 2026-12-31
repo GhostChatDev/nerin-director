@@ -189,3 +189,35 @@ test("after a mended complaint the step asks only for the files that are there, 
   assert.match(hand.run(input, ctx), /^Kept 2/);
   assert.match(next.run({}, ctx), /a mark for/);
 });
+
+// ---- what the tenth one tripped over ----
+
+test("a step with before and after does not film one of them by itself", (t) => {
+  const game = tmpGame(t), said = [];
+  fs.mkdirSync(path.join(game, "director"));
+  fs.writeFileSync(path.join(game, "director/film.json"), JSON.stringify({ before: [["game", "start"]], after: [["game", "start"]] }));
+  assert.equal(film({ game, project: game, door: "none", words: [], say: (s) => said.push(s) }), 1);
+  assert.match(said.join(), /Say which one\. This step has: film before, film after\. before: while the game is as it was/);
+});
+
+test("the pick is the note that was kept, not the later yes, and every mark under 7 is named", (t) => {
+  const game = tmpGame(t), ctx = ctxFor(game), now = () => new Date().toISOString();
+  ctx.change((s) => {
+    s.idea = { ...IDEA }; s.plan = { ...PLAN, rooms: 5 };
+    for (const r of stepList({ idea: IDEA, plan: { rooms: 5 } })) { if (r.id === "hero") break; s.done.push({ id: r.id, at: now() }); }
+    s.says.push({ id: 1, kind: "note", about: "hero", words: "A, with the feelers", at: now() }, { id: 2, kind: "yes", about: "hero", words: "that is Ona", at: now() });
+    s.marks.push({ step: "hero", judge: "k", marks: { hero: 5, own: 6 }, note: "the trick is missing", proof: "x", at: now() });
+  });
+  const text = next.run({}, ctx);
+  assert.match(text, /pick: "A, with the feelers"/);
+  assert.match(text, /the hero is clear, 5 of 10\. Also under 7: it is its own idea \(6\)\. The judge wrote: "the trick is missing"/);
+});
+
+test("every printed command can be pasted as it is", (t) => {
+  for (const dimension of ["2d", "3d"]) for (const row of stepList({ idea: { ...IDEA, dimension }, plan: { rooms: 5 } })) {
+    if (row.check) continue;
+    for (const line of printed(tmpGame(t), row.id, { ...IDEA, dimension }).split("\n").filter((l) => /^ {2}(node|python3|git|mv|\S*godot) /.test(l))) {
+      assert.equal(spawnSync("sh", ["-n", "-c", line], { encoding: "utf8" }).stderr, "", `${dimension} ${row.id}: ${line}`);
+    }
+  }
+});

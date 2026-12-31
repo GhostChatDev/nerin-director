@@ -25,10 +25,11 @@ const refused = (state, step, after = "") => {
 // The words that say what is wrong: the judge's note at a low mark, the person's no. Word for word, and never instructions to the tool.
 function heard(state, row) {
   const asked = row.marks, last = asked && state.marks.findLast((m) => m.step === row.id), low = last && weakest(last, asked);
-  const no = refused(state, row.id), pick = row.id === "hero" && state.says.findLast((s) => s.about === "hero" && ["note", "yes"].includes(s.kind));
+  const under = low ? asked.filter((k) => k !== low.name && last.marks[k] < PASS_MARK).map((k) => `${MARKS[k]} (${last.marks[k]})`) : [];
+  const no = refused(state, row.id), pick = row.id === "hero" && (state.says.findLast((s) => s.about === "hero" && s.kind === "note") ?? state.says.find((s) => s.about === "hero" && s.kind === "yes"));
   return [
     ...(pick ? [`The person's pick: "${line(pick.words, 300)}"${pick.kind === "note" ? " The designs are done then: what is left is to put the picked one into the game, picture it there, and ask for the yes." : ""}`] : []),
-    ...(low && low.value < PASS_MARK ? [`The last mark: ${MARKS[low.name]}, ${low.value} of 10.${last.note ? ` The judge wrote: "${line(last.note, 500)}"` : ""}`] : []),
+    ...(low && low.value < PASS_MARK ? [`The last mark: ${MARKS[low.name]}, ${low.value} of 10.${under.length ? ` Also under ${PASS_MARK}: ${under.join(", ")}.` : ""}${last.note ? ` The judge wrote: "${line(last.note, 500)}"` : ""}`] : []),
     ...(no ? [`The person said no: "${line(no.words, 500)}"`] : []),
   ];
 }
@@ -52,7 +53,7 @@ export function lacks(ctx, state, row) {
   const types = proof && !bad ? proof.files.map((f) => f.type) : [];
   const want = (row.proof || []).filter((t) => !types.includes(t));
   const fixed = mended(ctx, state, proof);
-  if (bad) out.push(`proof that counts: the last one no longer counts, ${bad}. ${fixed ? "What you just filmed and tested for the complaint may serve here too: hand those files in again, with what is missing " : "Hand in new proof"}`);
+  if (bad) out.push(`proof that counts: the last one no longer counts, ${bad}. ${fixed ? "What you just filmed and tested for the complaint may serve here too: hand those files in again together with the other films this step had" : "Hand in new proof"}`);
   else if (want.length) out.push(`proof (${want.join(", ")}) with hand_in`);
   else if (!proof) out.push("proof with hand_in");
   if (out.length) return out;
@@ -133,7 +134,9 @@ export default {
         const kinds = missingNow.map((m) => (/^a mark for /.test(m) ? "mark" : /^the person's yes/.test(m) ? "yes" : "work"));
         if (!row.check && kinds.length && !kinds.includes("work")) Object.assign(row, { left: kinds, files: latestProof(state, row.id).files.map((f) => f.path) });
         const fixed = mended(ctx, state, latestProof(state, row.id)), types = fixed ? fixed.files.map((f) => f.type) : [];
-        if (fixed && !row.check && (row.proof ?? []).every((t) => types.includes(t))) row.serves = fixed.files.map((f) => f.path);
+        // Only when nothing of what the step had is missing: a judge of the run wants to see the run.
+        const had = latestProof(state, row.id)?.files.map((f) => f.type) ?? [], count = (list, t) => list.filter((x) => x === t).length;
+        if (fixed && !row.check && (row.proof ?? []).every((t) => types.includes(t)) && had.every((t) => count(types, t) >= count(had, t))) row.serves = fixed.files.map((f) => f.path);
         if (ctx.terminal) Object.assign(row, { what: short(row.what), printed: true }); // the commands below say the rest
         row.heard = heard(state, row);
         const says = [...unseen(state).map((c) => `Mended, but not yet seen: "${line(c.words, 200)}". Show the person the new film and ask whether it is good now. Good: person_says {"words":"...","kind":"yes","about":"fix-${c.id}"}. Not good: a new complaint, in their words.`), ...(drifted(ctx, state) ? ["The plan was changed after the person's yes: call check_plan, show them what changed, and keep their answer with person_says (about: plan)."] : [])];
