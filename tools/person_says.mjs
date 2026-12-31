@@ -1,6 +1,7 @@
 import { writeIfOurs } from "../lib/own.mjs";
 import { line } from "../lib/plan.mjs";
 import { latestProof } from "../lib/records.mjs";
+import { planHash } from "./check_plan.mjs";
 import { stepList } from "../lib/steps.mjs";
 
 const KINDS = ["yes", "no", "complaint", "note"];
@@ -35,6 +36,7 @@ export default {
       if (kind === "complaint") out.push("This comes before anything new. Call next_step now.");
       if (kind === "yes") {
         out.push("Never write a yes the person did not say.");
+        if (about === "plan" && state.plan?.hash !== planHash(ctx, state)) out.push("The plan as it is now has not passed check_plan, so this yes passes nothing yet. Mend the plan, show it, and ask again.");
         if (about !== "plan" && !latestProof(state, about)) out.push("There is nothing handed in for this step yet, so this yes passes nothing. Show the proof first, then ask.");
       }
       if (kind === "no") out.push("Ask what should be different, and keep that too.");

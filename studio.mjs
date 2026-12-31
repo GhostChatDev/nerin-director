@@ -25,8 +25,10 @@ function say(text, code = 0) {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "nerin-")), "answer.txt");
     fs.writeFileSync(file, text);
     // Between two lines: half a command pasted into a terminal does something else.
-    const end = text.lastIndexOf("\n", MOST);
-    text = `${text.slice(0, end > 0 ? end : MOST)}\n... the rest is in ${file}`;
+    // The Director's own lines at the end are the way out of the step: they are always shown.
+    const last = text.lastIndexOf("\nNerin Director:\n"), tail = last > 0 && text.length - last < MOST / 2 ? text.slice(last) : "";
+    const room = MOST - tail.length, end = text.lastIndexOf("\n", room);
+    text = `${text.slice(0, end > 0 ? end : room)}${tail ? `\n(Commands are left out here: read them in the file named at the end.)${tail.trimEnd()}` : ""}\n... the rest is in ${file}`;
   }
   process.stdout.write(`${text}\n`);
   process.exitCode = code;
@@ -34,6 +36,7 @@ function say(text, code = 0) {
 
 function argsOf(raw) {
   if (raw === undefined) return {};
+  if (raw.startsWith("@") && !fs.existsSync(raw.slice(1))) throw new Error(`There is no file ${raw.slice(1)}. Write the JSON into it first. What goes in it: help ${name}`);
   const text = raw.startsWith("@") ? plain(fs.readFileSync(raw.slice(1))) : raw;
   let got;
   try { got = JSON.parse(text); } catch { throw new Error(`This is not JSON. Put it in a file and write: ${name} @args.json`); }

@@ -1,19 +1,22 @@
 import path from "node:path";
 import { commandsFor } from "../lib/commands.mjs";
-import { missing } from "../lib/plan.mjs";
+import { line, missing, readPlan } from "../lib/plan.mjs";
 import { studioRoots } from "../lib/studios.mjs";
 import { latestProof, markFor, MARKS, openComplaint, PASS_MARK, proofProblem, saidYes, weakest } from "../lib/records.mjs";
-import { fitted, handmade, special, stepList, STUDIOS } from "../lib/steps.mjs";
-import { planHash } from "./check_plan.mjs";
+import { fitted, handmade, short, special, stepList, STUDIOS } from "../lib/steps.mjs";
+import { planHash, planProblems } from "./check_plan.mjs";
 import { readRoad } from "../lib/road.mjs";
 import { handless, putRobot, wentThrough } from "../lib/robot.mjs";
 import { forget } from "../lib/tidy.mjs";
 
 // What is still missing for a step, from the records. Empty: the step is done.
-function lacks(ctx, state, row) {
+export function lacks(ctx, state, row) {
   if (row.check === "idea") return missing(state.idea).length || ctx.readText("director/GAME.md") === null ? ["the whole idea (start_game)"] : [];
   if (row.check === "plan") {
-    if (state.plan?.hash !== planHash(ctx, state)) return ["a PASS from check_plan for the plan as it is now"];
+    if (state.plan?.hash !== planHash(ctx, state)) {
+      const bad = planProblems(ctx, state)?.slice(0, 3) ?? [];
+      return [`a PASS from check_plan for the plan as it is now${bad.length ? ` (it says: ${bad.map((b) => b.replace(/\.$/, "")).join("; ")})` : ""}`];
+    }
     return saidYes(state, "plan", state.plan.passedAt) ? [] : ["the person's yes: show them the plan and ask, then person_says with their own words"];
   }
   const out = [];
@@ -50,13 +53,36 @@ function mending(ctx, state, row) {
   return fitted({ ...row, ...how, title: `Mend the weakest: ${MARKS[low.name]} (${low.value} of 10)${stuck ? ", with two other ideas side by side" : ""}` }, state.idea);
 }
 
-function text(row, list, open) {
+// What director/ROOMS.md says about the rooms of this step.
+function planned(ctx, state, row) {
+  const rooms = row.id === "first-room" ? [1] : row.rooms ?? [];
+  if (!rooms.length || !state.plan || state.plan.road) return "";
+  const plan = readPlan(ctx.readText("director/GAME.md") ?? "", ctx.readText("director/ROOMS.md") ?? "");
+  const said = rooms.map((n) => plan.rooms[n - 1] && `room ${n}: ${line(plan.rooms[n - 1].what, 160)}; its own trick: ${line(plan.rooms[n - 1].trick, 160)}; foes: ${line(plan.rooms[n - 1].foes, 100)}`).filter(Boolean);
+  return said.length ? `The plan says: ${said.join(". Room ").replace(/Room room/g, "Room")}${row.id === "boss" && plan.boss ? `; the boss: ${line(plan.boss, 100)}` : ""}.` : "";
+}
+
+// The person said yes to a plan that is no longer the plan.
+const drifted = (ctx, state) => state.done.some((d) => d.id === "plan") && state.plan && !state.done.some((d) => d.id === "publish")
+  && (state.plan.hash !== planHash(ctx, state) || (state.plan.agreed && state.plan.agreed !== state.plan.hash && !saidYes(state, "plan", state.plan.passedAt)));
+
+function text(row, list, open, says = []) {
   const at = list.findIndex((r) => r.id === row.id);
   const use = Object.entries(row.use || {}).map(([studio, tools]) =>
     `${STUDIOS[studio]} ${studio === "skills" ? "tools" : "tools and ops"}: ${tools.join("; ")}`);
+  // The proof is in: what was to be done is done, and is not said again.
+  if (row.left) return [
+    `STEP ${at + 1} of ${list.length}: ${row.title}   [id ${row.id}]`,
+    `The proof is in: ${row.files.join(", ")}`,
+    ...(row.id === "hero" ? ["Label them A, B, C when you show them: the person answers with a letter, or none."] : []),
+    ...(row.marks ? [`Marks: ${row.marks.join(", ")}. The weakest counts and must be ${PASS_MARK} or more.`] : []),
+    ...(row.yes ? ["The person's yes is needed. Never write a yes they did not say."] : []),
+    ...says, `Still missing: ${open.join("; ")}.`,
+  ].join("\n");
   return [
     `${at < 0 ? "STEP before anything new" : `STEP ${at + 1} of ${list.length}`}: ${row.title}   [id ${row.id}]`,
     `What: ${row.what}`,
+    ...(row.plan ? [row.plan] : []),
     `Why: ${row.why}`,
     `Studio: ${STUDIOS[row.studio]}.`,
     ...use,
@@ -66,6 +92,7 @@ function text(row, list, open) {
     ...(row.marks ? [`Marks: ${row.marks.join(", ")}. The weakest counts and must be ${PASS_MARK} or more.`] : []),
     ...(row.yes ? ["The person's yes is needed. Never write a yes they did not say."] : []),
     "Anything that costs money or goes public needs the person's yes first.",
+    ...says,
     `Still missing: ${open.join("; ")}.`,
   ].join("\n");
 }
@@ -77,19 +104,26 @@ export default {
   run(args, ctx) {
     return ctx.change((state) => {
       const open = (given, list, missingNow) => {
-        const row = given.enter && handless(ctx) ? handmade(given) : given;
+        const row = { ...(given.enter && handless(ctx) ? handmade(given) : given), plan: planned(ctx, state, given) };
+        const kinds = missingNow.map((m) => (/^a mark for /.test(m) ? "mark" : /^the person's yes/.test(m) ? "yes" : "work"));
+        if (!row.check && kinds.length && !kinds.includes("work")) Object.assign(row, { left: kinds, files: latestProof(state, row.id).files.map((f) => f.path) });
+        if (ctx.terminal) row.what = short(row.what);
+        const says = [...mended, ...(drifted(ctx, state) ? ["The plan was changed after the person's yes: call check_plan, show them what changed, and keep their answer with person_says (about: plan)."] : [])];
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
         const robot = putRobot(ctx, state, row);
         const commands = ctx.terminal ? `\n${commandsFor(row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style, stages: readRoad(ctx.readText("director/ROAD.md") ?? "").stages })}` : "";
-        return text(row, list, missingNow) + robot + commands;
+        return text(row, list, missingNow, says) + robot + commands;
       };
-      const list = stepList(state);
+      const list = stepList(state), mended = [];
       // A complaint comes first. It is closed by proof handed in after it.
       for (let said = openComplaint(state); said; said = openComplaint(state)) {
         const row = fitted({ ...special("fix"), id: `fix-${said.id}` }, state.idea);
         const proof = latestProof(state, row.id);
-        if (proof && proof.at >= said.at && !proofProblem(ctx, proof)) said.closed = ctx.now();
+        if (proof && proof.at >= said.at && !proofProblem(ctx, proof)) {
+          said.closed = ctx.now();
+          mended.push(`Mended: "${line(said.words, 200)}". Show the person the new proof and ask whether it is good now. Not good? Keep their words as a new complaint.`);
+        }
         else {
           state.opened[row.id] ??= said.at;
           return open({ ...row, what: `${row.what} Their words, ${said.at.slice(0, 10)}: "${said.words}"` }, list, ["proof that it is mended (hand_in)"]);
@@ -99,7 +133,10 @@ export default {
         if (state.done.some((d) => d.id === row.id)) continue;
         // idea and plan are passed by code alone, the others only after their step was opened
         const missingNow = lacks(ctx, state, row);
-        if (!missingNow.length) { state.done.push({ id: row.id, at: ctx.now() }); forget(ctx, row.id); }
+        if (!missingNow.length) {
+          state.done.push({ id: row.id, at: ctx.now() });
+          if (row.id === "plan") state.plan.agreed = state.plan.hash;
+          forget(ctx, row.id); }
         else return open(mending(ctx, state, row), list, missingNow);
       }
       state.step = null;

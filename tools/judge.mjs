@@ -24,7 +24,8 @@ function copies(ctx, step, seen) {
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.rmSync(to, { force: true });
     fs.copyFileSync(ctx.path(f.path), to, fs.constants.COPYFILE_EXCL);
-    return `- ${f.type}: ${rel}`;
+    const when = /^(before|after)\b/i.exec(path.basename(f.path))?.[1].toLowerCase();
+    return `- ${f.type}: ${rel}${when ? ` (${when} the change)` : ""}`;
   });
 }
 

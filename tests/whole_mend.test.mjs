@@ -52,7 +52,13 @@ test("the person's yes is asked after the proof is handed in, or it counts for n
 });
 
 test("a studio with nothing to run gets no empty heading", (t) => {
-  assert.doesNotMatch(printed(t, idea("2d"), "hero"), /Remi Studio:/);
+  for (const dimension of ["2d", "3d"]) {
+    for (const { id } of stepList({ idea: idea(dimension), plan: { rooms: 5 } })) {
+      const lines = printed(t, idea(dimension), id).split("\n");
+      lines.forEach((l, i) => { if (/^(Remi Studio|Comet Kit|Ghost Game Skills|Nerin Director).*:$/.test(l)) assert.match(lines[i + 1] ?? "", /^ {2}\S/, `${dimension} ${id}: ${l}`); });
+    }
+  }
+  assert.doesNotMatch(printed(t, idea("2d"), "publish"), /Comet Kit/);
 });
 
 test("2D: the film of one move is not passed off as the new rooms or the boss", (t) => {
@@ -73,7 +79,10 @@ test("a long answer in a terminal is cut between lines, never inside a command",
   assert.ok(rest, got.stdout);
   const whole = fs.readFileSync(rest.trim(), "utf8");
   t.after(() => fs.rmSync(path.dirname(rest.trim()), { recursive: true, force: true }));
-  assert.ok(whole.startsWith(`${shown}\n`), `cut inside a line: ...${shown.slice(-120)}`);
+  const all = whole.split("\n"), lines = shown.split("\n").filter((l) => !l.startsWith("(Commands are left out here"));
+  assert.ok(whole.startsWith(`${lines[0]}\n`));
+  for (const l of lines) assert.ok(all.includes(l), `cut inside a line: ${l.slice(0, 160)}`);
+  assert.ok(lines.length < all.length && lines.some((l) => l.includes(" hand_in ")), "the way out of the step is shown");
 });
 
 test("3D hero: the starter's own hero has to be moved aside, also for an app that gets no commands", () => {

@@ -40,6 +40,12 @@ function roomProblems(p) {
   return out;
 }
 
+// What is wrong with the plan as its files say it now; null: there is none.
+export function planProblems(ctx, state) {
+  const runner = roadPlanned(ctx, state), game = ctx.readText("director/GAME.md"), table = ctx.readText(planFile(runner));
+  return game === null || table === null ? null : problems(runner ? { ...readPlan(game, ""), ...readRoad(table) } : readPlan(game, table));
+}
+
 export default {
   name: "check_plan",
   description: "Check director/GAME.md and ROOMS.md (a runner: ROAD.md) by code: PASS or FAIL with what to mend. Run it after every change of the plan.",
@@ -54,7 +60,8 @@ export default {
     // A FAIL keeps the last PASS: its hash no longer matches, and the number of rooms stays known.
     if (!found.length) ctx.change((state) => { // the same plan keeps its time, so a yes said to it still counts
       const hash = planHash(ctx, before);
-      state.plan = { passedAt: state.plan?.hash === hash ? state.plan.passedAt : ctx.now(), hash, rooms: (runner ? plan.pieces : plan.rooms).length, ...(runner && { road: true }) }; });
+      const agreed = state.plan?.agreed ?? (state.done.some((d) => d.id === "plan") ? state.plan?.hash : null); // the plan the person said yes to
+      state.plan = { passedAt: state.plan?.hash === hash ? state.plan.passedAt : ctx.now(), hash, rooms: (runner ? plan.pieces : plan.rooms).length, ...(runner && { road: true }), ...(agreed && { agreed }) }; });
     if (found.length) return ["FAIL", ...found.map((p) => `- ${p}`)].join("\n");
     const also = among(ALSO, plan);
     return `PASS\nThe plan has what code can check. Code cannot tell if it is fun, or know every name that is taken. Show the ${runner ? "road pieces and speed stages" : "table of rooms"} (${planFile(runner)}) to the person and ask. Keep their own answer with person_says (about: plan), then call next_step.${also.length ? `\n${also.map((w) => `"${w}"`).join(", ")}: known from another game, and an ordinary name too. Ask whether theirs is somebody else.` : ""}`;

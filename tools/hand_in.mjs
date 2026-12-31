@@ -32,7 +32,7 @@ function lowSince(state) {
 // What a person sends from another device keeps the date of that device, and was perhaps taken before the step was opened.
 const SENT = ["phone", "players"];
 
-function look(ctx, rel, since, mended, sent) {
+function look(ctx, rel, since, mended, sent, beside) {
   const file = ctx.path(rel);
   const name = path.relative(ctx.game, file).split(path.sep).join("/");
   if (OWN.test(name)) throw new Error(`${name} is the Director's own record, not proof.`);
@@ -46,11 +46,12 @@ function look(ctx, rel, since, mended, sent) {
   // 2 seconds of slack: some disks keep times roughly.
   const old = stat.mtimeMs < since - 2000;
   if (old && !sent) throw new Error(`${name} is older than this step. Make it again now, from the game as it is.`);
-  if (stat.mtimeMs < mended - 2000) throw new Error(`${name} was made before the low mark. Mend the game, then make it again.`);
+  const early = stat.mtimeMs < mended - 2000;
+  if (early && (type === "test" || !beside)) throw new Error(`${name} was made before the low mark. Mend the game, then make it again.`);
   const data = fs.readFileSync(file);
   const start = START[name.split(".").pop().toLowerCase()];
   if (start && !start.test(data.subarray(0, 16).toString("hex"))) throw new Error(`${name} is not really a ${type}: its content is something else.`);
-  return { old: old && name, file: { path: name, type, bytes: data.length, sha256: sha256(data) }, failed: type === "test" && (FAILED.test(plain(data)) || !PASSED.test(plain(data))) };
+  return { early: early && name, old: old && name, file: { path: name, type, bytes: data.length, sha256: sha256(data) }, failed: type === "test" && (FAILED.test(plain(data)) || !PASSED.test(plain(data))) };
 }
 
 // A new place in director/proof/ for this step: `write` makes the file and throws when one is there.
@@ -117,7 +118,10 @@ export default {
       const since = Date.parse(state.opened[state.step]) || 0;
       const mended = lowSince(state);
       // The files first: when one is refused, nothing is written.
-      const got = files.map((rel) => look(ctx, rel, since, mended, SENT.includes(state.step)));
+      // After a low mark a picture that was good may stay, beside a new one that shows the mend.
+      const seen = (rel) => ["picture", "film"].includes(fileType(rel));
+      const newer = files.some((rel) => { try { return seen(rel) && fs.statSync(ctx.path(rel)).mtimeMs >= mended - 2000; } catch { return false; } });
+      const got = files.map((rel) => look(ctx, rel, since, mended, SENT.includes(state.step), newer));
       if (pasted !== undefined) got.push(look(ctx, keep(ctx, state.step, pasted), since, mended));
       const failed = got.some((g) => g.failed);
       state.proof.push({ step: state.step, at: ctx.now(), by, commit: ctx.commit(got.map((g) => g.file)), failed, files: got.map((g) => safe(ctx, state.step, g.file)) });
@@ -126,11 +130,14 @@ export default {
       keepOut(ctx, state);
       const old = got.filter((g) => g.old).map((g) => g.old);
       const dated = old.length ? `\nThe date of ${old.join(", ")} is older than this step. Ask the person whether it shows the game as it is now.` : "";
+      const early = got.filter((g) => g.early).map((g) => g.early);
+      const stays = early.length ? `\n${early.join(", ")} is from before the low mark. It counts only beside the new one.` : "";
+      const flat = state.step === "hero" && state.idea.dimension !== "3d" && got.filter((g) => g.file.type === "picture").length === 1 ? "\nThere is only one picture. The step asks for the three designs and for the hero in the running game." : "";
       const films = state.proof.at(-1).files.filter((f) => f.type === "film");
       const mute = state.step === "sound" && films.length && films.every((f) => silent(ctx, f)) ? "\nThere is no sound in this film. Hand in one that can be heard (look op=movie, needs ffmpeg)." : "";
       const kept = `Kept ${got.length} file(s) for the step ${state.step}.`;
       if (failed) return `${kept}\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again.`;
-      return `${kept}${mute}${dated}\nA changed file or a new commit makes this proof invalid. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
+      return `${kept}${mute}${dated}${stays}${flat}\nA change of the game or of these files makes this proof old. Committing the same game is fine. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
     });
   },
 };
