@@ -174,9 +174,9 @@ function walk(t, dimension, game, most) {
       }
       if (director_) {
         if (command.includes(" start_game @")) write(d(id === "plan" ? "plan.json" : "idea.json"), id === "plan" ? PLAN : IDEA[dimension]);
-        if (command.includes(" person_says ")) write(d("said.json"), YES);
-        if (command.includes(" save_mark ")) write(d("marks.json"), MARKED);
-        if (command.includes(" hand_in ")) {
+        if (/ person_says( |$)/.test(command)) write(d("said.json"), YES);
+        if (/ save_mark( |$)/.test(command)) write(d("marks.json"), MARKED);
+        if (/ hand_in( |$)/.test(command)) {
           make();
           save(game, id);
           if (command.includes("proof.json")) write(d("proof.json"), { by: `${SIM} person`, files: files ?? picture(game, id) });
@@ -184,14 +184,14 @@ function walk(t, dimension, game, most) {
       }
       const said = run(command);
       // player_numbers as printed copies the logger and asks for the logs: here they are, and say what they are.
-      if (director_ && command.includes(" player_numbers ")) {
+      if (director_ && / player_numbers( |$)/.test(command)) {
         fs.mkdirSync(path.join(game, "logs"), { recursive: true });
         fs.writeFileSync(path.join(game, "logs/sim.jsonl"), [1, 2, 3].map((n) => JSON.stringify({ run: `${SIM}-${n}`, room: "room1", event: "end", seconds: 90 })).join("\n"));
         files = ["logs/sim.jsonl"];
         run(`${director} player_numbers '${JSON.stringify({ files })}' --game ${game}`);
       }
       // make_page as printed writes the list. A person fills it in; here it is made up, and says so. Then it is asked again.
-      if (director_ && command.includes(" make_page ")) {
+      if (director_ && / make_page( |$)/.test(command)) {
         assert.match(said, /I wrote director\/page\.json/);
         page(game, d("page.json"));
         const ready = run(command);
@@ -203,10 +203,10 @@ function walk(t, dimension, game, most) {
         const bytes = fs.readdirSync(path.join(game, "godot/build")).reduce((sum, f) => sum + fs.statSync(path.join(game, "godot/build", f)).size, 0);
         t.diagnostic(`the web build weighs ${(bytes / 1e6).toFixed(1)} MB`);
       }
-      if (director_ && command.includes(" next_step ")) out = said;
+      if (director_ && / next_step( |$)/.test(command)) out = said;
     }
     // FINISHED prints its own commands: the board, and the rest of them.
-    if (/^FINISHED$/m.test(out)) for (const c of out.split("\n").filter((l) => l.includes(" show_board "))) run(c.trim());
+    if (/^FINISHED$/m.test(out)) for (const c of out.split("\n").filter((l) => / show_board( |$)/.test(l))) run(c.trim());
   }
   assert.ok(fs.existsSync(d("board.html")) || most, "the board");
   for (const s of slow) t.diagnostic(`OVER 100 SECONDS: ${s}`);
