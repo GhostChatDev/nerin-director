@@ -108,7 +108,7 @@ function text(row, list, open, says = []) {
     ...(row.printed ? [] : use),
     ...(row.read?.length && !row.printed ? [`Read first (Ghost Game Skills, get_skill): ${row.read.join(", ")}.`, "Where a skill says otherwise, the Director's rules win."] : []),
     `Done when: ${row.done}`,
-    `Proof to hand in: ${row.proof?.length ? `${row.proof.join(", ")} (save the game first with a git commit, after git init once if there is no git; then make the files, then hand_in${row.proof.includes("test") ? "; the text of a test run may be pasted as test_output" : ""})` : row.check ? "none, code checks it" : "what shows it is mended (hand_in)"}`,
+    `Proof to hand in: ${row.proof?.length ? `${row.proof.join(", ")}${row.printed ? "" : ` (save the game first with a git commit, after git init once if there is no git; then make the files, then hand_in${row.proof.includes("test") ? "; the text of a test run may be pasted as test_output" : ""})`}` : row.check ? "none, code checks it" : "what shows it is mended (hand_in)"}`,
     ...(row.marks ? [`Marks: ${row.marks.join(", ")}. The weakest counts and must be ${PASS_MARK} or more.`] : []),
     ...(row.yes ? ["The person's yes is needed. Never write a yes they did not say."] : []),
     "Anything that costs money or goes public needs the person's yes first.",

@@ -15,3 +15,4 @@ Connect all four to your app: node connect.mjs claude-code --game /FULL/PATH/my-
 Bring the studios it fetched up to date: node connect.mjs update
 Needs Node 22. One server alone: node server.mjs --game /FULL/PATH/my-game
 Test: npm test
+What you may do with it: LICENSE. The games you make are yours. Others' work in here, and Nerin's pictures: docs/page/NOTICE.md.
