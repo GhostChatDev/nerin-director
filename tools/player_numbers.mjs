@@ -6,7 +6,7 @@ import { plain } from "../lib/words.mjs";
 
 const LOGGER = "nerin/player_log.gd";
 // Logs come from other people's devices: only short plain words get through to the AI.
-const WORD = /^[A-Za-z0-9 _.-]{1,40}$/;
+const WORD = /^[\p{L}\p{M}\p{N} _.-]{1,40}$/u;
 const MOST = 5_000_000;
 
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;

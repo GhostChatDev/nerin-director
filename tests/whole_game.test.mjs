@@ -67,9 +67,10 @@ const ring = (game, rel, after, when) => edit(game, rel, after, `${after}\tif ${
 
 // What the rooms step asks for: the game starts room n. This tiny game is one place, so a later room begins further on in it.
 const ENTER = {
-  "2d": ["func _go_on() -> void:\n", "func enter_room(n: int) -> void:\n\tmode = Mode.LOST\n\tstart()\n\tif n > 1:\n\t\troom.hero.place(room.map.spawn(str(n - 1)))\n\n\n"],
-  "3d": ["func _physics_process(delta: float) -> void:\n", "func enter_room(n: int) -> void:\n\tmode = \"lost\"\n\tstart()\n\tif n > 1:\n\t\thero.position = land.spots[str(n - 1)][0] + Vector3(0, 0.1, 0)\n\n\n"],
+  "2d": ["func _go_on() -> void:\n", "const BUILT: int = 2\n\n\nfunc enter_room(n: int) -> void:\n\tif n > BUILT:             # a room that is not built yet does not start\n\t\treturn\n\tmode = Mode.LOST\n\tstart()\n\tif n > 1:\n\t\troom.hero.place(room.map.spawn(str(n - 1)))\n\n\n"],
+  "3d": ["func _physics_process(delta: float) -> void:\n", "const BUILT: int = 2\n\n\nfunc enter_room(n: int) -> void:\n\tif n > BUILT:\n\t\treturn\n\tmode = \"lost\"\n\tstart()\n\tif n > 1:\n\t\thero.position = land.spots[str(n - 1)][0] + Vector3(0, 0.1, 0)\n\n\n"],
 };
+const built = (game) => edit(game, "game/main.gd", "const BUILT: int = 2", "const BUILT: int = 3");
 const enterable = (game, dimension) => edit(game, "game/main.gd", ENTER[dimension][0], ENTER[dimension][1] + ENTER[dimension][0]);
 
 const CHANGES = {
@@ -92,6 +93,7 @@ const CHANGES = {
       stage(g);
     },
     boss(g) {
+      built(g);
       engine(g, "-s", "tools/studio.gd", "--", "foe", "eater", "walker");
       const file = path.join(g, "godot/game/cast.json"), cast = JSON.parse(fs.readFileSync(file, "utf8"));
       Object.assign(cast.foes.eater, { at: [55, 21], data: { hp: 30 } });
@@ -107,7 +109,7 @@ const CHANGES = {
     },
     look(g) { edit(g, "game/data.gd", '"grass": Color("#86c765")', '"grass": Color("#6fae7a")'); },
     "rooms-2"(g) { enterable(g, "3d"); edit(g, "game/data.gd", '"..........o.............",', '"..........o......L......",'); },
-    boss(g) { edit(g, "game/data.gd", '"..H..f...2...B.....C....",', '"..H..f...2...B..f..C....",'); },
+    boss(g) { built(g); edit(g, "game/data.gd", '"..H..f...2...B.....C....",', '"..H..f...2...B..f..C....",'); },
     sound(g) { edit(g, "game/data.gd", 'const MUSIC: String = "town"', 'const MUSIC: String = ""'); },
   },
 };

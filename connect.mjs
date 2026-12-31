@@ -15,7 +15,7 @@ import { APPS, change, entriesFor, OWNER, readSettings, settingsPath, Stop, STUD
 import { fetchStudio, programs } from "./lib/connect_get.mjs";
 import { gameRoot, inside } from "./lib/paths.mjs";
 import { update } from "./lib/update.mjs";
-import { writePage } from "./lib/studios.mjs";
+import { writePage, writtenRoots } from "./lib/studios.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const say = (text = "") => console.log(text);
@@ -48,7 +48,8 @@ function read(argv) {
 }
 
 // Where each studio is, or will be. `fetch` are those that have to come from GitHub.
-function places({ from, base, into }) {
+function places({ from, base, into, game }) {
+  const known = game ? writtenRoots(path.resolve(game)) : {};
   const roots = {}, fetch = [], lost = [];
   for (const [id, s] of Object.entries(STUDIOS)) {
     const has = (dir) => fs.existsSync(path.join(dir, s.server));
@@ -57,6 +58,7 @@ function places({ from, base, into }) {
     else if (near && has(near)) roots[id] = near;
     else if (id === "director") roots[id] = HERE;
     else if (base) roots[id] = near;
+    else if (!has(path.join(into, s.repo)) && typeof known[id] === "string" && has(known[id])) roots[id] = known[id];
     else {
       roots[id] = path.join(into, s.repo);
       if (!has(roots[id])) fetch.push(id);

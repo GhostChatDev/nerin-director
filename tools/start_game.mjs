@@ -1,3 +1,4 @@
+import { untouched } from "../lib/own.mjs";
 import { sha256 } from "../lib/records.mjs";
 import { FIELDS, gameMd, line, missing, planMd, planPart, QUESTIONS } from "../lib/plan.mjs";
 import { planFile, roadPlanned } from "../lib/road.mjs";
@@ -56,7 +57,7 @@ export default {
       const there = ctx.readText(rel);
       if (there === text) return `${rel} is up to date.`;
       if (there === null) ctx.writeNew(rel, text);
-      else if (sha256(there) === state.written[rel]) ctx.writeOwn(rel, text);
+      else if (untouched(there, state.written[rel])) ctx.writeOwn(rel, text);
       else return `I kept your ${rel}: it has a person's own text. Change that file itself.`;
       state.written[rel] = sha256(text);
       return `Wrote ${rel}.`;

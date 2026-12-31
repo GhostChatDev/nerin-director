@@ -10,8 +10,9 @@ import path from "node:path";
 import { makeCtx } from "./lib/ctx.mjs";
 import { beatOf, KINDS, timing, weak, wrong } from "./lib/cut.mjs";
 import { line } from "./lib/plan.mjs";
+import { sha256 } from "./lib/records.mjs";
 
-const LIST = "director/trailer.json";
+const LIST = "director/trailer.json", MADE = "director/trailer-made.json"; // MADE: the fingerprints of the trailers it made itself
 const RATE = 48000;
 const has = (word) => process.argv.includes(word);
 const word = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
@@ -84,11 +85,21 @@ function cut(ctx, plan, [wide, high], out, tall) {
       + `[g][d]amix=inputs=2:normalize=0,afade=t=out:st=${Math.max(seconds - 1.2, 0)}:d=1.2,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=${RATE},atrim=0:${seconds}[a]`;
     const to = ctx.path(out);
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.rmSync(to, { force: true });
+    const half = path.join(dir, "whole.mp4"); // the old trailer stays until the new one is there
     run("ffmpeg", ["-y", "-f", "concat", "-safe", "0", "-i", "list.txt", ...music, "-filter_complex", mix, "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p",
-      "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", to], dir);
+      "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", half], dir);
+    fs.copyFileSync(half, to);
+    ctx.writeOwn(MADE, `${JSON.stringify({ ...madeBy(ctx), [out]: sha256(fs.readFileSync(to)) }, null, 2)}\n`);
     return { to, seconds, all };
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+const madeBy = (ctx) => { try { return JSON.parse(ctx.readText(MADE) ?? "{}"); } catch { return {}; } };
+// A film that somebody made is never written over: neither one that is cut from, nor one that already has the name.
+function free(ctx, plan, out) {
+  const at = ctx.path(out), used = [plan.music, plan.font, plan.end?.picture, ...plan.shots.flatMap((s) => [s.film, s.over])].filter(Boolean);
+  if (used.some((f) => ctx.path(f) === at)) throw new Error(`out is ${out}, and the trailer is cut from that file. Give it a name of its own.`);
+  if (fs.existsSync(at) && madeBy(ctx)[out] !== sha256(fs.readFileSync(at))) throw new Error(`There is a file ${out} that I did not make. Rename it, or give the trailer another name (out in ${LIST}).`);
 }
 
 function main() {
@@ -127,8 +138,10 @@ Film the game without its own music, so that only the hits are heard under the m
 
   const out = plan.out || "store/trailer.mp4";
   if (!/\.mp4$/i.test(out)) throw new Error("out has to end in .mp4.");
+  const tallOut = out.replace(/\.mp4$/i, "-tall.mp4");
+  for (const f of has("--tall") ? [out, tallOut] : [out]) free(ctx, plan, f);
   const made = [cut(ctx, plan, plan.size, out, false)];
-  if (has("--tall")) made.push(cut(ctx, plan, [720, 1280], out.replace(/\.mp4$/i, "-tall.mp4"), true));
+  if (has("--tall")) made.push(cut(ctx, plan, [720, 1280], tallOut, true));
 
   // Look at what came out, not at what was asked for.
   const { to, seconds, all } = made[0], got = facts(to), notes = weak(plan);

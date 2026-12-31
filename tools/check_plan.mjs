@@ -9,7 +9,7 @@ const ALSO = ["luigi", "sonic", "kirby", "steve"];
 const named = (p) => [p.title, p.hero, p.boss, ...p.foes].join(" | ").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 const among = (words, p) => words.filter((w) => new RegExp(`\\b${w}\\b`).test(named(p)));
 
-export const planHash = (ctx, state) => sha256(`${ctx.readText("director/GAME.md")}\0${ctx.readText(planFile(roadPlanned(ctx, state)))}`);
+export const planHash = (ctx, state) => sha256(`${ctx.readText("director/GAME.md")}\0${ctx.readText(planFile(roadPlanned(ctx, state)))}`.replaceAll("\r\n", "\n"));
 
 export function problems(p) {
   const out = [];

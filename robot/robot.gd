@@ -27,6 +27,8 @@ static func play(game: Node, n: int) -> String:
 	var bot: RefCounted = script.new(game if whole else game.get("room"))
 	game.set_meta("nerin_bot", bot)      # the hero only borrows it
 	game.set_meta("nerin_from", Engine.get_physics_frames())
+	if hero(game) == null:
+		return _no("room %d has no hero" % n)
 	hero(game).set("control", Callable(bot, "think"))
 	return ""
 
@@ -36,9 +38,16 @@ static func _no(why: String) -> String:
 	return why
 
 
+## The one who is played, or null: many games take a hero away when he is lost.
 static func hero(game: Node) -> Node:
 	var room: Variant = game.get("room")
-	return room.get("hero") if room is Node else game.get("hero")
+	var who: Variant = room.get("hero") if is_instance_valid(room) and room is Node else game.get("hero")
+	return who if is_instance_valid(who) else null
+
+
+static func place(game: Node) -> String:
+	var who: Node = hero(game)
+	return str(who.get("position").round()) if who != null else "nowhere, he is gone"
 
 
 ## "" while it is played, else how it ended: won, lost, title ...
@@ -51,7 +60,7 @@ static func over(game: Node) -> String:
 
 static func foes(game: Node) -> Array:
 	var room: Variant = game.get("room")
-	var list: Variant = room.get("foes") if room is Node else game.get_tree().get_nodes_in_group("foes")
+	var list: Variant = room.get("foes") if is_instance_valid(room) and room is Node else game.get_tree().get_nodes_in_group("foes")
 	return list.filter(func(f: Variant) -> bool: return is_instance_valid(f) and not f.is_queued_for_deletion()) if list is Array else []
 
 
@@ -63,6 +72,8 @@ static func ready(game: Node) -> bool:
 	if over(game) != "" or steps > WAIT:
 		return true
 	var me: Node = hero(game)
+	if me == null:
+		return true
 	var far: float = NEAR * (me.get("size").y if me is Node2D and me.get("size") is Vector2i or me.get("size") is Vector2 else 1.0)
 	return foes(game).any(func(f: Node) -> bool: return f.get("position").distance_to(me.get("position")) < far)
 
@@ -70,7 +81,7 @@ static func ready(game: Node) -> bool:
 ## What this room looks like at its start. Two rooms that say the same are the same room.
 static func looks(game: Node) -> String:
 	var room: Variant = game.get("room")
-	var out: Array = [hero(game).get("position"), room.get("goal") if room is Node else game.get("light")]
+	var out: Array = [hero(game).get("position"), room.get("goal") if is_instance_valid(room) and room is Node else game.get("light")]
 	for f: Node in foes(game):
 		out.append([f.get("position"), f.get("hp"), f.get_script().resource_path])
 	return var_to_str(out)

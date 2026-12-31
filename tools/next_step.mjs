@@ -3,10 +3,10 @@ import { commandsFor } from "../lib/commands.mjs";
 import { missing } from "../lib/plan.mjs";
 import { studioRoots } from "../lib/studios.mjs";
 import { latestProof, markFor, MARKS, openComplaint, PASS_MARK, proofProblem, saidYes, weakest } from "../lib/records.mjs";
-import { fitted, special, stepList, STUDIOS } from "../lib/steps.mjs";
+import { fitted, handmade, special, stepList, STUDIOS } from "../lib/steps.mjs";
 import { planHash } from "./check_plan.mjs";
 import { readRoad } from "../lib/road.mjs";
-import { putRobot, wentThrough } from "../lib/robot.mjs";
+import { handless, putRobot, wentThrough } from "../lib/robot.mjs";
 import { forget } from "../lib/tidy.mjs";
 
 // What is still missing for a step, from the records. Empty: the step is done.
@@ -76,7 +76,8 @@ export default {
   inputSchema: { type: "object", properties: {} },
   run(args, ctx) {
     return ctx.change((state) => {
-      const open = (row, list, missingNow) => {
+      const open = (given, list, missingNow) => {
+        const row = given.enter && handless(ctx) ? handmade(given) : given;
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
         const robot = putRobot(ctx, state, row);

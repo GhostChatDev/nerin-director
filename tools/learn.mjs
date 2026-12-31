@@ -37,6 +37,7 @@ export default {
     if (!text || text.length > 300) throw new Error("Say the lesson in one or two plain sentences, at most 300 letters.");
     if (!Object.hasOwn(MARKS, measure) && !NUMBERS.includes(measure)) throw new Error(`measure is one of: ${[...Object.keys(MARKS), ...NUMBERS].join(", ")}.`);
     if (!Number.isFinite(before) || !Number.isFinite(after)) throw new Error("before and after are numbers from the records.");
+    if (before === after) throw new Error("before and after are the same, so the change taught nothing.");
     return ctx.change((state) => {
       const known = [state.step, ...state.done.map((d) => d.id), ...state.marks.map((m) => m.step), ...stepList(state).map((r) => r.id)];
       if (!known.includes(step)) throw new Error(`There is no step ${JSON.stringify(step)} in this game.`);
