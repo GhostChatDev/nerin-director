@@ -3,18 +3,18 @@ name: nerin-director
 description: Leads the making of a Godot game from one idea to players - plan, one step at a time, proof, marks from a judge, the person's yes. Use when the person wants a new game, a boss, a level, a trailer or a page for their game, asks what the next step of their game is, or says that something in it feels wrong.
 ---
 # Make a game with Nerin Director
-Run it from the game's folder (`git init` there first). STUDIO is the folder this file is in; it may be read-only.
+Run it from the game's folder (`git init` there first). NERIN stands for the folder this file is in; it may be read-only.
 
 ## Once per computer
-`node STUDIO/connect.mjs ghost-code --game GAME --write` fetches the other studios and writes `director/STUDIOS.md`,
+`node NERIN/connect.mjs ghost-code --game GAME --write` fetches the other studios and writes `director/STUDIOS.md`,
 the command of each one. Already have them? Add `--from skills=FOLDER`, `--from comet=FOLDER`, `--from remi=FOLDER`.
 
 ## The round, again and again
-1. `node STUDIO/studio.mjs next_step` says the one thing to do now, with the command line of every tool it names.
+1. `node NERIN/studio.mjs next_step` says the one thing to do now, with the command line of every tool it names.
    Do only that step. `node director/go.mjs remi ...` in it is a short word for a studio on this game. Paste the commands in the order they stand; a change to the game comes before its film and its tests.
 2. Build with the other studios: Ghost Game Skills (how), Comet Kit (art, sound), Remi Studio (the game).
-3. Look at your picture or film yourself, mend what is wrong, then commit the game and `hand_in`: all files of the step in
-   ONE call. A test run may be pasted as `test_output`.
+3. Look at your picture or film yourself and mend what is wrong. When it is good: commit the game, make the films and tests of
+   it, and `hand_in` all files of the step in ONE call. A test run may be pasted as `test_output`.
 4. `judge` writes a brief. Someone who did not build it reads it, looks, and gives the marks with `save_mark`.
    No second agent here? Then ask the person for the marks. Never mark your own work.
 5. Under 7: mend the weakest thing, film again. 7 or more: `next_step`.
@@ -41,10 +41,12 @@ the command of each one. Already have them? Add `--from skills=FOLDER`, `--from 
 | It says | Do |
 |---|---|
 | the proof no longer counts | the game changed after it. Make the pictures and tests again, then hand in. Only committing the same game is fine |
-| older than this step | film again now; an old picture shows an old game |
+| older than this step, or than your last change | film and test again now; an old film shows an old game |
 | shows a fail, or no passed run | hand in the whole text that `test op=run` printed. Fix the game, never the test |
 | these files already have their marks | mend the game first; the same film is judged once |
 | built it, so may not mark it | someone else judges, under their own name |
 
-`node STUDIO/studio.mjs` lists all tools, `node STUDIO/studio.mjs help TOOL` says what one takes.
-A failed try is normal: read what it said, change one thing, try again. Never weaken a test to pass.
+`node NERIN/studio.mjs` lists all tools, `node NERIN/studio.mjs help TOOL` says what one takes.
+A failed try is normal: read what it said, change one thing, try again. Never weaken a test to pass. A test of the starter that only
+knows the starter's own map may follow the plan the person agreed to: change what it expects, take nothing out, and say so.
+A long input goes into a file: `TOOL @file.json` (Comet Kit and Ghost Game Skills take that too).

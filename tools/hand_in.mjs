@@ -1,8 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
+import { changedAfter } from "../lib/build.mjs";
 import { ignored } from "../lib/changes.mjs";
 import { line } from "../lib/plan.mjs";
 import { fileType, PASS_MARK, sha256, SHEET, weakest } from "../lib/records.mjs";
+import { godotDir } from "../lib/project.mjs";
 import { stepList } from "../lib/steps.mjs";
 import { plain } from "../lib/words.mjs";
 import { dropOld, forget, keepOut } from "../lib/tidy.mjs";
@@ -52,6 +54,19 @@ function look(ctx, rel, since, mended, sent, beside) {
   const start = START[name.split(".").pop().toLowerCase()];
   if (start && !start.test(data.subarray(0, 16).toString("hex"))) throw new Error(`${name} is not really a ${type}: its content is something else.`);
   return { early: early && name, old: old && name, file: { path: name, type, bytes: data.length, sha256: sha256(data) }, failed: type === "test" && (FAILED.test(plain(data)) || !PASSED.test(plain(data))) };
+}
+
+// A film shows the game as it was when it was filmed. When the game was changed after that, it shows another game.
+// Not asked of what was made on purpose before the change, of a design, and of what comes from other devices.
+function fromBefore(ctx, state, got) {
+  const dir = godotDir(ctx.game);
+  if (dir === null || [...SENT, "publish"].includes(state.step)) return;
+  const names = got.map((g) => g.file.path), own = dir ? `${dir}/` : "";
+  for (const { file, early } of got) {
+    if (early || /(^|\/)before\b[^/]*$/i.test(file.path) || file.path.startsWith(`${own}art/`)) continue;
+    const late = changedAfter(path.join(ctx.game, dir), fs.statSync(ctx.path(file.path)).mtimeMs);
+    if (late && !names.includes(own + late)) throw new Error(`${file.path} is older than your last change of the game (${own}${late}). Make it again, so that it shows the game as it is.`);
+  }
 }
 
 // A new place in director/proof/ for this step: `write` makes the file and throws when one is there.
@@ -122,6 +137,7 @@ export default {
       const seen = (rel) => ["picture", "film"].includes(fileType(rel));
       const newer = files.some((rel) => { try { return seen(rel) && fs.statSync(ctx.path(rel)).mtimeMs >= mended - 2000; } catch { return false; } });
       const got = files.map((rel) => look(ctx, rel, since, mended, SENT.includes(state.step), newer));
+      fromBefore(ctx, state, got);
       if (pasted !== undefined) got.push(look(ctx, keep(ctx, state.step, pasted), since, mended));
       const failed = got.some((g) => g.failed);
       state.proof.push({ step: state.step, at: ctx.now(), by, commit: ctx.commit(got.map((g) => g.file)), failed, files: got.map((g) => safe(ctx, state.step, g.file)) });
@@ -136,8 +152,10 @@ export default {
       const films = state.proof.at(-1).files.filter((f) => f.type === "film");
       const mute = state.step === "sound" && films.length && films.every((f) => silent(ctx, f)) ? "\nThere is no sound in this film. Hand in one that can be heard (look op=movie, needs ffmpeg)." : "";
       const kept = `Kept ${got.length} file(s) for the step ${state.step}.`;
+      const types = got.map((g) => g.file.type), lacks = (stepList(state).find((r) => r.id === state.step)?.proof ?? []).filter((p) => !types.includes(p));
+      const gap = lacks.length ? `\nStill missing for this step: ${lacks.join(", ")}. Hand in everything together, in one call.` : "";
       if (failed) return `${kept}\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again.`;
-      return `${kept}${mute}${dated}${stays}${flat}\nA change of the game or of these files makes this proof old. Committing the same game is fine. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
+      return `${kept}${mute}${dated}${stays}${flat}${gap}\nA change of the game or of these files makes this proof old. Committing the same game is fine. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
     });
   },
 };

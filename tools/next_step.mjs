@@ -14,6 +14,9 @@ import { forget } from "../lib/tidy.mjs";
 const MOVES = [["jump", /\b(jump|leap|hop|float|fall)/i], ["run", /\b(run|walk|slid|skat|slow|speed|move)/i], ["dash", /\b(dash|dodge|roll)/i]];
 const movesOf = (words) => { const got = MOVES.filter(([, r]) => r.test(words)).map(([m]) => m); return got.length ? got : ["combo"]; };
 
+// Complaints that were mended, and the person has said nothing since.
+export const unseen = (state) => state.says.filter((s) => s.kind === "complaint" && s.closed && !state.says.some((later) => later.at > s.closed)).slice(-1);
+
 // The person's last word about this step, when it was a no.
 const refused = (state, step, after = "") => {
   const last = state.says.findLast((s) => s.about === step && (s.kind === "yes" || s.kind === "no"));
@@ -65,13 +68,16 @@ export function lacks(ctx, state, row) {
 // A mark under 7: what to do instead. Twice less than 0.3 better: two other ideas.
 function mending(ctx, state, row) {
   const proof = row.marks && latestProof(state, row.id);
-  if (!proof || proofProblem(ctx, proof)) return row;
-  const low = weakest(markFor(state, row.id, proof), row.marks);
+  if (!proof) return row;
+  // New proof waits for its mark. Without it the last mark says what to do, also when the game was changed since.
+  const mark = markFor(state, row.id, proof), last = mark ?? (proofProblem(ctx, proof) ? state.marks.findLast((m) => m.step === row.id) : null);
+  const low = last && weakest(last, row.marks);
   if (!low || low.value >= PASS_MARK) return row;
   const rounds = state.marks.filter((m) => m.step === row.id).map((m) => weakest(m, row.marks)?.value).filter((v) => v !== undefined);
   const [a, b, c] = rounds.slice(-3);
   const stuck = rounds.length >= 3 && c - b < 0.3 && b - a < 0.3;
-  const how = stuck ? special("two") : special("mend")[low.name];
+  const inRoom = low.name === "own" && row.enter;
+  const how = stuck ? special("two") : inRoom ? { ...special("mend").own, ...special("mend").ownRoom } : special("mend")[low.name];
   return fitted({ ...row, ...how, title: `Mend the weakest: ${MARKS[low.name]} (${low.value} of 10)${stuck ? ", with two other ideas side by side" : ""}` }, state.idea);
 }
 
@@ -123,21 +129,20 @@ export default {
         if (!row.check && kinds.length && !kinds.includes("work")) Object.assign(row, { left: kinds, files: latestProof(state, row.id).files.map((f) => f.path) });
         if (ctx.terminal) row.what = short(row.what);
         row.heard = heard(state, row);
-        const says = [...mended, ...(drifted(ctx, state) ? ["The plan was changed after the person's yes: call check_plan, show them what changed, and keep their answer with person_says (about: plan)."] : [])];
+        const says = [...unseen(state).map((c) => `Mended, but not yet seen: "${line(c.words, 200)}". Show the person the new film and ask whether it is good now. Keep their answer with person_says; not good is a new complaint.`), ...(drifted(ctx, state) ? ["The plan was changed after the person's yes: call check_plan, show them what changed, and keep their answer with person_says (about: plan)."] : [])];
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
         const robot = putRobot(ctx, state, row);
-        const commands = ctx.terminal ? `\n${commandsFor(row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style, stages: readRoad(ctx.readText("director/ROAD.md") ?? "").stages })}` : "";
+        const commands = ctx.terminal ? `\n${commandsFor(row.check === "plan" && planProblems(ctx, state)?.length === 0 ? { ...row, use: { director: ["check_plan"] } } : row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style, stages: readRoad(ctx.readText("director/ROAD.md") ?? "").stages })}` : "";
         return text(row, list, missingNow, says) + robot + shorten(ctx, state, commands, { roots: studioRoots(ctx.game), q });
       };
-      const list = stepList(state), mended = [];
+      const list = stepList(state);
       // A complaint comes first. It is closed by proof handed in after it.
       for (let said = openComplaint(state); said; said = openComplaint(state)) {
         const row = fitted({ ...special("fix"), id: `fix-${said.id}` }, state.idea);
         const proof = latestProof(state, row.id);
         if (proof && proof.at >= said.at && !proofProblem(ctx, proof)) {
           said.closed = ctx.now();
-          mended.push(`Mended: "${line(said.words, 200)}". Show the person the new proof and ask whether it is good now. Not good? Keep their words as a new complaint.`);
         }
         else {
           state.opened[row.id] ??= said.at;

@@ -129,8 +129,7 @@ test("a mended complaint is shown to the person again", (t) => {
   said(ctx, "the jump feels floaty", "complaint");
   next.run({}, ctx);
   hand.run({ files: [put(ctx, "a.gif")], by: "b" }, ctx);
-  assert.match(next.run({}, ctx), /Mended: "the jump feels floaty"\. Show the person/);
-  assert.doesNotMatch(next.run({}, ctx), /Mended:/);
+  assert.match(next.run({}, ctx), /Mended, but not yet seen: "the jump feels floaty"\. Show the person/);
 });
 
 test("the board knows a step that is done before next_step was asked", (t) => {
@@ -234,4 +233,92 @@ test("from the game's folder the commands are short, and they run", (t) => {
   assert.match(run("director/go.mjs", "director", "next_step").stdout, /\[id first-room\]/);
   assert.equal(run("director/go.mjs", "nobody").status, 1);
   assert.match(fs.readFileSync(ctx.path("director/.gitignore"), "utf8"), /^\/go\.mjs$/m);
+});
+
+// ---- what the third one tripped over ----
+
+const age = (ctx, rel, seconds) => { const d = new Date(Date.now() - seconds * 1000); fs.utimesSync(ctx.path(rel), d, d); return rel; };
+
+test("a film or a test from before the last change of the game is no proof of the game", (t) => {
+  const ctx = at(t, "grayboxes");
+  next.run({}, ctx);
+  ctx.change((s) => { s.opened.grayboxes = new Date(Date.now() - 9e6).toISOString(); });
+  for (const f of ["godot/project.godot", "godot/game/hero_body.gd", "godot/tests/bot.gd", "godot/kit/draw/tools/draw.gd"]) age(ctx, f, 8000);
+  const film = age(ctx, put(ctx, "godot/shots/film.png"), 600), log = age(ctx, put(ctx, "director/test.txt", GREEN), 600);
+  assert.match(hand.run({ files: [film, log], by: "b" }, ctx), /Kept 2/, "nothing changed since");
+  put(ctx, "godot/tests/test_mine.gd", "x"); put(ctx, "godot/shots/other.png");
+  assert.match(hand.run({ files: [film, log], by: "b" }, ctx), /Kept 2/, "a new test or picture is no other game");
+  put(ctx, "godot/game/arm.gd", "x");
+  assert.throws(() => hand.run({ files: [film], test_output: GREEN, by: "b" }, ctx), /film\.png is older than your last change of the game \(godot\/game\/arm\.gd\)/);
+  assert.throws(() => hand.run({ files: [put(ctx, "a.gif"), log], by: "b" }, ctx), /test\.txt is older than your last change/);
+  assert.match(hand.run({ files: [put(ctx, "godot/shots/film.png")], test_output: GREEN, by: "b" }, ctx), /Kept 2/);
+});
+
+test("the picture from before the change may be older than the change", (t) => {
+  const ctx = at(t, "look");
+  next.run({}, ctx);
+  ctx.change((s) => { s.opened.look = new Date(Date.now() - 9e6).toISOString(); });
+  const before = age(ctx, put(ctx, "godot/shots/before.png"), 600);
+  put(ctx, "godot/game/place.gd", "x");
+  assert.match(hand.run({ files: [before, put(ctx, "godot/shots/after.png")], by: "b" }, ctx), /Kept 2/);
+});
+
+test("a mended complaint stays with the person until they answer", (t) => {
+  const ctx = at(t, "hero");
+  next.run({}, ctx);
+  said(ctx, "the lantern hangs wrong", "complaint");
+  next.run({}, ctx);
+  hand.run({ files: [put(ctx, "a.gif")], by: "b" }, ctx);
+  for (let n = 0; n < 3; n++) assert.match(next.run({}, ctx), /Mended, but not yet seen: "the lantern hangs wrong"/);
+  assert.match(board.run({}, ctx), /the lantern hangs wrong/);
+  assert.match(said(ctx, "yes, now it swings", "yes", "x"), /Kept/);
+  assert.doesNotMatch(next.run({}, ctx), /not yet seen/);
+});
+
+test("hand_in says at once which kind of proof is missing", (t) => {
+  const ctx = at(t, "first-room");
+  next.run({}, ctx);
+  assert.match(hand.run({ files: [put(ctx, "a.png")], test_output: GREEN, by: "b" }, ctx), /Still missing for this step: film\./);
+  assert.doesNotMatch(hand.run({ files: [put(ctx, "a.png"), put(ctx, "b.gif")], test_output: GREEN, by: "b" }, ctx), /Still missing/);
+});
+
+test("a low mark is still the thing to mend after a complaint changed the game", (t) => {
+  const ctx = at(t, "grayboxes");
+  next.run({}, ctx);
+  hand.run({ files: [put(ctx, "a.gif")], test_output: GREEN, by: "b" }, ctx);
+  mark.run({ judge: "other", marks: { weight: 5, hits: 8 } }, ctx);
+  put(ctx, "godot/game/hero.gd", "changed for the complaint");
+  assert.match(next.run({}, ctx), /Mend the weakest: movement has weight \(5 of 10\)/);
+});
+
+test("an own idea is looked for in the room when a room is built", (t) => {
+  const ctx = at(t, "first-room");
+  for (const f of ["game/data.gd", "game/place.gd", "game/foe_body.gd"]) put(ctx, `godot/${f}`);
+  next.run({}, ctx);
+  hand.run({ files: [put(ctx, "a.gif"), put(ctx, "b.png")], test_output: GREEN, by: "b" }, ctx);
+  mark.run({ judge: "other", marks: { hero: 8, weight: 8, hits: 8, place: 8, fair: 8, own: 5 } }, ctx);
+  const text = next.run({}, ctx);
+  assert.match(text, /the room, its trick or the foe/);
+  assert.match(text, /Studio: Remi Studio/);
+  assert.match(text, /game\/data\.gd: ROOM/);
+  assert.doesNotMatch(text, /"gem"/);
+});
+
+test("a full plan prints no file to write again; a complaint hands in its test run; commit stands before the films", (t) => {
+  const ctx = Object.assign(ctxFor(tmpGame(t)), { terminal: true });
+  start.run({ ...IDEA, ...PLAN }, ctx); check.run({}, ctx);
+  assert.doesNotMatch(next.run({}, ctx), /plan\.json/);
+  const fix = at(t, "hero");
+  next.run({}, fix); said(fix, "the jump feels floaty", "complaint");
+  assert.deepEqual(files(next.run({}, fix)), ["godot/look_film/jump/film.png", "director/test.txt"]);
+  const text = next.run({}, at(t, "rooms-2-3"));
+  assert.ok(text.indexOf("git commit") > 0 && text.lastIndexOf("git commit") < text.indexOf(" game start "));
+});
+
+test("the short word works beside a variable of the same name, and the style is asked first", (t) => {
+  const ctx = at(t, "hero", { style: "ink lines, warm light, and a lot more words about it than anybody needs" });
+  put(ctx, "s/remi/tools/godot/cli.mjs", "console.log('S', process.env.STUDIO ?? 'none')");
+  assert.match(next.run({}, ctx), /What: First ask the person: Comet Kit draws pixel art or smooth 3D shapes/);
+  spawnSync(process.execPath, [path.join(ROOT, "studio.mjs"), "next_step"], { cwd: ctx.game });
+  assert.equal(spawnSync(process.execPath, ["director/go.mjs", "remi", "x"], { cwd: ctx.game, encoding: "utf8", env: { ...process.env, STUDIO: "/wrong" } }).stdout.trim(), "S none");
 });
