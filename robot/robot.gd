@@ -9,7 +9,8 @@ const DRAWN: int = 10                  # steps until the new room is on the scre
 const MET: int = 150                   # steps beside a foe that never warns
 const NEAR: float = 5.0                # so many heroes away counts as near (3D: metres)
 const STILL: float = 3.0               # so near he stands still and lets the foe strike
-const STAND: int = 240                 # and so many steps long
+const STAND: int = 240                 # and so many steps long, when that foe never warns
+const STRUCK: int = 72                 # so long after its warning he plays on: by then it has struck, and one film of 12 cells is full
 
 
 ## Starts room n and lets the test player play it. "" when it went well, else what is missing.
@@ -38,6 +39,7 @@ static func play(game: Node, n: int) -> String:
 	if hero(game) == null:
 		return _no("room %d has no hero" % n)
 	game.remove_meta("nerin_still")
+	game.remove_meta("nerin_warned")
 	hero(game).set("control", Callable(bot, "think"))
 	return ""
 
@@ -52,7 +54,9 @@ static func _hands(game: Node, bot: RefCounted) -> Variant:
 	var now: int = Engine.get_physics_frames()
 	if not game.has_meta("nerin_still") and _close(game, STILL).size() > 0:
 		game.set_meta("nerin_still", now)
-	if now - int(game.get_meta("nerin_still", -STAND)) >= STAND:
+	if not game.has_meta("nerin_warned") and _close(game, NEAR).any(_warns):
+		game.set_meta("nerin_warned", now)
+	if now - int(game.get_meta("nerin_still", -STAND)) >= STAND or now - int(game.get_meta("nerin_warned", now)) >= STRUCK:
 		return bot.call("think")
 	return 0 if hero(game) is Node2D else {"way": Vector2.ZERO, "jump": false, "cut": false, "dash": false}
 
@@ -99,13 +103,17 @@ static func ready(game: Node) -> bool:
 	if me == null:
 		return true
 	var close: Array = _close(game, NEAR)
-	if close.any(func(f: Node) -> bool: return str(f.get("st")) == "warn" or str(f.get("state")) == "lift"):
+	if close.any(_warns):
 		return true
 	if close.is_empty():
 		return false
 	if not game.has_meta("nerin_met"):
 		game.set_meta("nerin_met", steps)
 	return steps - int(game.get_meta("nerin_met")) > MET
+
+
+static func _warns(f: Node) -> bool:
+	return str(f.get("st")) == "warn" or str(f.get("state")) == "lift"
 
 
 static func _close(game: Node, how: float) -> Array:

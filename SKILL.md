@@ -19,7 +19,9 @@ the command of each one. Already have them? Add `--from skills=FOLDER`, `--from 
 4. `judge` writes a brief. Someone who did not build it reads it, looks, and gives the marks with `save_mark`.
    No second agent here? Then ask the person for the marks. Never mark your own work.
 5. Under 7: mend the weakest thing, film again. 7 or more: `next_step`.
-6. When `next_step` has given you a new step, commit everything, `director/` too (that call writes there), and show the person `director/board.html` (`show_board` makes it; git leaves it out).
+6. When `next_step` has given you a new step, show the person `director/board.html` (`show_board` makes it), then commit everything,
+   `director/` too. Git keeps the plan, the words and the marks. The board and the films handed in stay only on this disk (they are big):
+   to keep them, copy `director/proof/` somewhere safe.
 
 ## What the steps ask of you
 - **New game:** ask the person who the hero is, what they use, the world, the feeling. Then

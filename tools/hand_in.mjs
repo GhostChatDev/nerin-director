@@ -68,7 +68,7 @@ function fromBefore(ctx, state, got) {
     throw new Error(`${before} and ${after} show the same game: nothing in it was changed after ${before} was made. Take the picture before from the game as it was: git stash, film before, git stash pop. Then film after.`);
   }
   for (const { file, early } of got) {
-    if (early || /(^|\/)before\b[^/]*$/i.test(file.path) || file.path.startsWith(`${own}art/`)) continue;
+    if (early || /(^|\/)before\b[^/]*$/i.test(file.path) || file.path.startsWith(`${own}art/`) || (state.step === "hero" && file.path.startsWith("comet/"))) continue;
     const late = changedAfter(path.join(ctx.game, dir), fs.statSync(ctx.path(file.path)).mtimeMs);
     if (late && !names.includes(own + late)) throw new Error(`${file.path} is older than your last change of the game (${own}${late}). Make it again, so that it shows the game as it is.`);
   }

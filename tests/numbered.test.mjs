@@ -272,3 +272,11 @@ test("a yes to a mend that is given before next_step is not asked for once more"
   ctx.change((s) => { s.idea = { ...IDEA }; s.says.push({ id: 1, kind: "complaint", words: "too dark", at: "2026-01-01T00:00:00.000Z", about: "look", closed: "2026-01-03T00:00:00.000Z" }, { id: 2, kind: "yes", words: "good", at: "2026-01-02T00:00:00.000Z", about: "fix-1", closed: null }); });
   assert.doesNotMatch(next.run({}, ctx), /not yet seen/);
 });
+
+test("the large copy of a design in comet/ is proof of the hero step, though the game was painted after it", (t) => {
+  const game = tmpGame(t), ctx = ctxFor(game), old = new Date(Date.now() - 60000);
+  for (const [f, text] of [["comet/big.png", Buffer.from("89504e470d0a1a0a01", "hex")], ["shots/hero.png", Buffer.from("89504e470d0a1a0a02", "hex")], ["project.godot", "x"], ["game/hero_body.gd", "new"]]) { fs.mkdirSync(path.dirname(path.join(game, f)), { recursive: true }); fs.writeFileSync(path.join(game, f), text); }
+  fs.utimesSync(path.join(game, "comet/big.png"), old, old);
+  ctx.change((s) => { s.idea = { ...IDEA }; s.step = "hero"; s.opened.hero = new Date(Date.now() - 120000).toISOString(); });
+  assert.match(hand.run({ by: "b", files: ["comet/big.png", "shots/hero.png"] }, ctx), /^Kept 2/);
+});
