@@ -44,12 +44,12 @@ function look(ctx, rel, since, mended, sent, beside) {
   if (!stat.size) throw new Error(`${name} is empty.`);
   if (stat.size > MOST) throw new Error(`${name} is too big (over 200 MB). Make it shorter or smaller.`);
   const type = fileType(name);
-  if (!type) throw new Error(`${name} is no picture, film, test output or play log.`);
+  if (!type || /^director\/((idea|plan|said|marks|proof|hero|film|studios)\.json|STUDIOS\.md)$/i.test(name)) throw new Error(`${name} is no picture, film, test output or play log.`);
   // 2 seconds of slack: some disks keep times roughly.
   const old = stat.mtimeMs < since - 2000;
   if (old && !sent) throw new Error(`${name} is older than this step. Make it again now, from the game as it is.`);
   const early = stat.mtimeMs < mended - 2000;
-  if (early && (type === "test" || !beside)) throw new Error(`${name} was made before the low mark. Mend the game, then make it again.`);
+  if (early && (type === "test" || !beside)) throw new Error(`${name} was made before the low mark. Mend what the judge wrote, then make it again. Was only the film poor? Then a new film and a new test run are enough.`);
   const data = fs.readFileSync(file);
   const start = START[name.split(".").pop().toLowerCase()];
   if (start && !start.test(data.subarray(0, 16).toString("hex"))) throw new Error(`${name} is not really a ${type}: its content is something else.`);
@@ -62,8 +62,13 @@ function fromBefore(ctx, state, got) {
   const dir = godotDir(ctx.game);
   if (dir === null || [...SENT, "publish"].includes(state.step)) return;
   const names = got.map((g) => g.file.path), own = dir ? `${dir}/` : "";
+  // Two pictures of the same game show no change, whatever they are called.
+  const [before, after] = ["before", "after"].map((w) => names.find((n) => n === `${own}shots/${w}.png`));
+  if (before && after && !changedAfter(path.join(ctx.game, dir), fs.statSync(ctx.path(before)).mtimeMs - 2000)) {
+    throw new Error(`${before} and ${after} show the same game: nothing in it was changed after ${before} was made. Take the picture before from the game as it was: git stash, film before, git stash pop. Then film after.`);
+  }
   for (const { file, early } of got) {
-    if (early || /(^|\/)before\b[^/]*$/i.test(file.path) || file.path.startsWith(`${own}art/`)) continue;
+    if (early || /(^|\/)before\b[^/]*$/i.test(file.path) || file.path.startsWith(`${own}art/`) || (state.step === "hero" && file.path.startsWith("comet/"))) continue;
     const late = changedAfter(path.join(ctx.game, dir), fs.statSync(ctx.path(file.path)).mtimeMs);
     if (late && !names.includes(own + late)) throw new Error(`${file.path} is older than your last change of the game (${own}${late}). Make it again, so that it shows the game as it is.`);
   }
@@ -154,7 +159,7 @@ export default {
       const kept = `Kept ${got.length} file(s) for the step ${state.step}.`;
       const types = got.map((g) => g.file.type), lacks = (stepList(state).find((r) => r.id === state.step)?.proof ?? []).filter((p) => !types.includes(p));
       const gap = lacks.length ? `\nStill missing for this step: ${lacks.join(", ")}. Hand in everything together, in one call.` : "";
-      if (failed) return `NOT COUNTED. ${kept}\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again. Only when a test of the starter asks for the starter's own map, and the agreed plan wants another room: change what it expects to what the plan says, take no check out, and tell the person.`;
+      if (failed) return `NOT COUNTED: the step still waits for proof.\nThe test output shows a fail, or no passed run with checks (hand in what Remi Studio's test op=run says). It does not count. Fix the game, never the test, and hand in again. Only when a test of the starter asks for the starter's own map, and the agreed plan wants another room: change what it expects to what the plan says, take no check out, and tell the person.`;
       return `${kept}${mute}${dated}${stays}${flat}${gap}\nA change of the game or of these files makes this proof old. Committing the same game is fine. If the step needs marks: call judge, and let someone who did not build it mark. Then next_step.`;
     });
   },

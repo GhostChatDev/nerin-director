@@ -32,7 +32,7 @@ function copies(ctx, step, seen) {
 
 // A sheet of cells reads as a film only to someone who knows it: a judge took the still cells before the press for a slow start.
 export const reading = (files) => files.some((f) => f.type === "film" && /\.(png|jpe?g|webp)$/i.test(f.path))
-  ? ["A film that is one picture is a sheet of cells: read it like a page, each cell is a moment. Cells called rest, and those before the first coloured one, come before the button is pressed."] : [];
+  ? ["A film that is one picture is a sheet of cells: read it like a page, each cell is a moment and the number in it counts the steps, 60 a second. Where cells are called rest or have a coloured edge: those before the first coloured one come before the button is pressed."] : [];
 
 export default {
   name: "judge",

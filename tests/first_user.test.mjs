@@ -67,7 +67,10 @@ test("2D hero: the text, the commands and the proof are one job", (t) => {
 test("the look: before and after are both handed in, and the judge is told which is which", (t) => {
   const ctx = at(t, "look"), text = next.run({}, ctx);
   assert.deepEqual(files(text), ["godot/shots/before.png", "godot/shots/after.png"]);
-  hand.run({ files: files(text).map((f, n) => put(ctx, f, `${n}`)), by: "b" }, ctx);
+  const both = files(text).map((f, n) => put(ctx, f, `${n}`)), soon = new Date(Date.now() + 500);
+  assert.throws(() => hand.run({ files: both, by: "b" }, ctx), /show the same game: nothing in it was changed after/, "no change between them is no before and after");
+  fs.utimesSync(ctx.path(put(ctx, "godot/game/place.gd", "bluer")), soon, soon);
+  hand.run({ files: both, by: "b" }, ctx);
   assert.match(judge.run({}, ctx), /look-picture-1\.png \(before the change\)[^]*look-picture-2\.png \(after the change\)/);
 });
 
@@ -75,7 +78,8 @@ test("the first room is filmed where a foe warns and strikes, and so is a mend o
   const ctx = at(t, "first-room"), text = next.run({}, ctx);
   assert.match(text, /robot\.gd"\)\.play\(scene, 1\)/);
   assert.match(text, / look move move=combo/);
-  assert.deepEqual(files(text), ["godot/shots/room.png", "godot/look_film/combo/film.png", "godot/shots/film-1.png", "godot/shots/film-2.png", "director/test.txt"]);
+  assert.deepEqual(files(text), ["godot/shots/room.png", "godot/look_film/combo/film.png", "godot/shots/film-1.png", "godot/shots/film-2.png", "godot/shots/film-3.png", "director/test.txt"]);
+  assert.match(text, /to=shots\/film-3\.png/, "the trick has a film, and its command");
   hand.run({ files: files(text).map((f, n) => put(ctx, f, f.endsWith(".txt") ? GREEN : `${n}`)), by: "b" }, ctx);
   mark.run({ judge: "other", marks: { hero: 8, weight: 8, hits: 8, place: 8, fair: 5, own: 8 } }, ctx);
   assert.match(next.run({}, ctx), /Mend the weakest: it is fair[^]*\.play\(scene, 1\)[^]*film-1\.png/);
@@ -225,7 +229,8 @@ test("from the game's folder the commands are short, and they run", (t) => {
   put(ctx, "s/remi/tools/godot/cli.mjs", "console.log('REMI', process.argv.slice(2).join(' ')); process.exit(process.argv[2] === 'bad' ? 3 : 0)");
   const run = (...a) => spawnSync(process.execPath, a, { cwd: ctx.game, encoding: "utf8" });
   const out = run(path.join(ROOT, "studio.mjs"), "next_step").stdout;
-  assert.match(out, /^ {2}node director\/go\.mjs remi look move move=combo$/m);
+  assert.match(out, /^ {2}node director\/go\.mjs film$/m);
+  assert.match(run("director/go.mjs", "film", "show").stdout, /^node director\/go\.mjs remi look move move=combo$/m, "one word for them all, and each can be seen");
   assert.match(out, /^ {2}node director\/go\.mjs remi test run > director\/test\.txt$/m);
   assert.match(out, /^ {2}node director\/go\.mjs director save_mark @director\/marks\.json$/m);
   assert.doesNotMatch(out, /left out here/, "short enough to be printed whole");
@@ -333,7 +338,7 @@ test("an answer about a mended complaint can name it", (t) => {
   const id = `fix-${ctx.read().says.at(-1).id}`;
   next.run({}, ctx);
   hand.run({ files: [put(ctx, "a.gif")], by: "b" }, ctx);
-  assert.match(next.run({}, ctx), new RegExp(`about: ${id}`));
+  assert.match(next.run({}, ctx), new RegExp(`"about":"${id}"`));
   assert.match(say.run({ words: "good now", kind: "yes", about: id }, ctx), /Kept/);
   assert.equal(ctx.read().says.at(-1).about, id);
   assert.throws(() => say.run({ words: "x", kind: "yes", about: "fix-99" }, ctx), /There is no step/);

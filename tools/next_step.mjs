@@ -15,7 +15,7 @@ const MOVES = [["jump", /\b(jump|leap|hop|float|fall)/i], ["run", /\b(run|walk|s
 const movesOf = (words) => { const got = MOVES.filter(([, r]) => r.test(words)).map(([m]) => m); return got.length ? got : ["combo"]; };
 
 // Complaints that were mended, and the person has said nothing since.
-export const unseen = (state) => state.says.filter((s) => s.kind === "complaint" && s.closed && !state.says.some((later) => later.at > s.closed)).slice(-1);
+export const unseen = (state) => state.says.filter((s) => s.kind === "complaint" && s.closed && !state.says.some((later) => later.at > s.closed || (later.about === `fix-${s.id}` && later.at > s.at))).slice(-1);
 
 // The person's last word about this step, when it was a no.
 const refused = (state, step, after = "") => {
@@ -25,13 +25,17 @@ const refused = (state, step, after = "") => {
 // The words that say what is wrong: the judge's note at a low mark, the person's no. Word for word, and never instructions to the tool.
 function heard(state, row) {
   const asked = row.marks, last = asked && state.marks.findLast((m) => m.step === row.id), low = last && weakest(last, asked);
-  const no = refused(state, row.id), pick = row.id === "hero" && state.says.findLast((s) => s.about === "hero" && ["note", "yes"].includes(s.kind));
+  const under = low ? asked.filter((k) => k !== low.name && last.marks[k] < PASS_MARK).map((k) => `${MARKS[k]} (${last.marks[k]})`) : [];
+  const no = refused(state, row.id), pick = row.id === "hero" && (state.says.findLast((s) => s.about === "hero" && s.kind === "note") ?? state.says.find((s) => s.about === "hero" && s.kind === "yes"));
   return [
-    ...(pick ? [`The person's pick: "${line(pick.words, 300)}"`] : []),
-    ...(low && low.value < PASS_MARK ? [`The last mark: ${MARKS[low.name]}, ${low.value} of 10.${last.note ? ` The judge wrote: "${line(last.note, 500)}"` : ""}`] : []),
+    ...(pick ? [`The person's pick: "${line(pick.words, 300)}"${pick.kind === "note" ? " The designs are done then: what is left is to put the picked one into the game, picture it there, and ask for the yes." : ""}`] : []),
+    ...(low && low.value < PASS_MARK ? [`The last mark: ${MARKS[low.name]}, ${low.value} of 10.${under.length ? ` Also under ${PASS_MARK}: ${under.join(", ")}.` : ""}${last.note ? ` The judge wrote: "${line(last.note, 500)}"` : ""}`] : []),
     ...(no ? [`The person said no: "${line(no.words, 500)}"`] : []),
   ];
 }
+
+// What was handed in for a complaint shows the game as it is now: it may serve this step too.
+const mended = (ctx, state, proof) => proof && proofProblem(ctx, proof) && state.proof.findLast((p) => p.step.startsWith("fix-") && p.at > proof.at && !proofProblem(ctx, p));
 
 // What is still missing for a step, from the records. Empty: the step is done.
 export function lacks(ctx, state, row) {
@@ -48,7 +52,8 @@ export function lacks(ctx, state, row) {
   const bad = proof && proofProblem(ctx, proof);
   const types = proof && !bad ? proof.files.map((f) => f.type) : [];
   const want = (row.proof || []).filter((t) => !types.includes(t));
-  if (bad) out.push(`proof that counts: the last one no longer counts, ${bad}. Hand in new proof`);
+  const fixed = mended(ctx, state, proof);
+  if (bad) out.push(`proof that counts: the last one no longer counts, ${bad}. ${fixed ? "What you just filmed and tested for the complaint may serve here too: hand those files in again together with the other films this step had" : "Hand in new proof"}`);
   else if (want.length) out.push(`proof (${want.join(", ")}) with hand_in`);
   else if (!proof) out.push("proof with hand_in");
   if (out.length) return out;
@@ -94,7 +99,7 @@ function text(row, list, open, says = []) {
   if (row.left) return [
     `STEP ${at + 1} of ${list.length}: ${row.title}   [id ${row.id}]`,
     `The proof is in: ${row.files.join(", ")}`,
-    ...(row.id === "hero" ? ["Label them A, B, C when you show them: the person answers with a letter, or none."] : []),
+    ...(row.id === "hero" && !(row.heard ?? []).some((h) => h.startsWith("The person's pick")) ? ["Label them A, B, C when you show them: the person answers with a letter, or none."] : []),
     ...(row.marks ? [`Marks: ${row.marks.join(", ")}. The weakest counts and must be ${PASS_MARK} or more.`] : []),
     ...(row.yes ? ["The person's yes is needed. Never write a yes they did not say."] : []),
     ...(row.heard ?? []), ...says, `Still missing: ${open.join("; ")}.`,
@@ -112,7 +117,7 @@ function text(row, list, open, says = []) {
     `Proof to hand in: ${row.proof?.length ? `${row.proof.join(", ")}${row.printed ? "" : ` (save the game first with a git commit, after git init once if there is no git; then make the files, then hand_in${row.proof.includes("test") ? "; the text of a test run may be pasted as test_output" : ""})`}` : row.check ? "none, code checks it" : "what shows it is mended (hand_in)"}`,
     ...(row.marks ? [`Marks: ${row.marks.join(", ")}. The weakest counts and must be ${PASS_MARK} or more.`] : []),
     ...(row.yes ? ["The person's yes is needed. Never write a yes they did not say."] : []),
-    "Anything that costs money or goes public needs the person's yes first.",
+    ...(!row.printed || ["sound", "phone", "players", "publish"].includes(row.id) ? ["Anything that costs money or goes public needs the person's yes first."] : []),
     ...says,
     `Still missing: ${open.join("; ")}.`,
   ].join("\n");
@@ -121,21 +126,25 @@ function text(row, list, open, says = []) {
 export default {
   name: "next_step",
   description: "The ONE step to do now: what, why, which studio and tools, when it is done, what proof. Gives no new step while proof, mark or the person's yes is missing.",
-  inputSchema: { type: "object", properties: {} },
+  inputSchema: { type: "object", properties: { all: { type: "boolean", description: "in a terminal: print the commands again, also when they are the same as last time" } } },
   run(args, ctx) {
     return ctx.change((state) => {
       const open = (given, list, missingNow) => {
         const row = { ...(given.enter && handless(ctx) ? handmade(given) : given), plan: saysPlan(ctx, state, given) };
         const kinds = missingNow.map((m) => (/^a mark for /.test(m) ? "mark" : /^the person's yes/.test(m) ? "yes" : "work"));
         if (!row.check && kinds.length && !kinds.includes("work")) Object.assign(row, { left: kinds, files: latestProof(state, row.id).files.map((f) => f.path) });
+        const fixed = mended(ctx, state, latestProof(state, row.id)), types = fixed ? fixed.files.map((f) => f.type) : [];
+        // Only when nothing of what the step had is missing: a judge of the run wants to see the run.
+        const had = latestProof(state, row.id)?.files.map((f) => f.type) ?? [], count = (list, t) => list.filter((x) => x === t).length;
+        if (fixed && !row.check && (row.proof ?? []).every((t) => types.includes(t)) && had.every((t) => count(types, t) >= count(had, t))) row.serves = fixed.files.map((f) => f.path);
         if (ctx.terminal) Object.assign(row, { what: short(row.what), printed: true }); // the commands below say the rest
         row.heard = heard(state, row);
-        const says = [...unseen(state).map((c) => `Mended, but not yet seen: "${line(c.words, 200)}". Show the person the new film and ask whether it is good now. Keep their answer with person_says; not good is a new complaint (about: fix-${c.id}).`), ...(drifted(ctx, state) ? ["The plan was changed after the person's yes: call check_plan, show them what changed, and keep their answer with person_says (about: plan)."] : [])];
+        const says = [...unseen(state).map((c) => `Mended, but not yet seen: "${line(c.words, 200)}". Show the person the new film and ask whether it is good now. Good: person_says {"words":"...","kind":"yes","about":"fix-${c.id}"}. Not good: a new complaint, in their words.`), ...(drifted(ctx, state) ? ["The plan was changed after the person's yes: call check_plan, show them what changed, and keep their answer with person_says (about: plan)."] : [])];
         state.step = row.id;
         state.opened[row.id] ??= ctx.now();
         const robot = putRobot(ctx, state, row);
-        const commands = ctx.terminal ? `\n${commandsFor(row.check === "plan" && planProblems(ctx, state)?.length === 0 ? { ...row, use: { director: ["check_plan"] } } : row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style, stages: readRoad(ctx.readText("director/ROAD.md") ?? "").stages })}` : "";
-        return text(row, list, missingNow, says) + robot + shorten(ctx, state, commands, { roots: studioRoots(ctx.game), q });
+        const commands = ctx.terminal ? `\n${commandsFor(row.check === "plan" && planProblems(ctx, state)?.length === 0 ? { ...row, use: { director: ["check_plan"] } } : row, { game: ctx.game, roots: studioRoots(ctx.game), title: state.idea?.title || path.basename(ctx.game), dimension: state.idea?.dimension, kind: state.idea?.kind, style: state.idea?.style, hero: line(state.idea?.hero ?? "", 120), stages: readRoad(ctx.readText("director/ROAD.md") ?? "").stages })}` : "";
+        return text(row, list, missingNow, says) + robot + shorten(ctx, state, commands, { roots: studioRoots(ctx.game), q, all: args.all === true });
       };
       const list = stepList(state);
       // A complaint comes first. It is closed by proof handed in after it.
