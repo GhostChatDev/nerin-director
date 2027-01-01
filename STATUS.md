@@ -35,14 +35,26 @@ What each tripped over was mended before the next; what the fifth found is mende
 | safe: records, files, words | 85 | 86 | 82 | 90 | 87 |
 | texts | 70 | 74 | 82 | 80 | 80 |
 
-Remi Studio's starter tests knew only the starter's own map; that is mended on a branch there. Baking one weapon still bakes all of them (3 minutes).
+Then eight more, two at a time, one with a 2D and one with a 3D game (31 December 2026 and 1 January 2027). Average of the two, SIMULATED too:
+
+| | round 1 | round 2 | round 3 | round 4 |
+|---|---|---|---|---|
+| clear | 85 | 85 | 88 | 87 |
+| right | 82 | 84 | 86 | 82 |
+| fair | 91 | 93 | 90 | 87 |
+| safe | 90 | 88 | 90 | 87 |
+| texts | 83 | 83 | 84 | 82 |
+
+The owner settled for round 3. One and the same mark moves by up to 9 points between two testers, so a small step up or down says nothing.
+What rounds 3 and 4 found is mended too, and nobody marked it after that. tests/numbered.test.mjs holds these mends.
+
 tests/first_user.test.mjs holds what was mended.
 
 ## One real game
 - docs/one-real-game.md: a small whole game through every step, what broke in the Director and was mended, what was not checked.
 
 ## Tried
-- `npm test`: about 300 small tests. Those that need Godot, ffmpeg or the other studios skip themselves where these are not there.
+- `npm test`: about 360 small tests. Those that need Godot, ffmpeg or the other studios skip themselves where these are not there.
 - A real run with Godot 4.7 on Linux: Remi Studio made the game in godot/, the feel tricks went in, its tests were
   green, a film frame sheet was handed in and judged, and the board was made.
 
