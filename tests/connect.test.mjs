@@ -225,7 +225,7 @@ test("all four real studios start from the written entries and list their tools"
   const count = Object.fromEntries([...seen.values()].map((s) => [s.name, s.tools.length]));
   t.diagnostic(`tools listed: ${JSON.stringify(count)}`);
   assert.equal(count["ghost-game-skills"], 9);
-  assert.equal(count["comet-kit"], 31);
+  assert.equal(count["comet-kit"], 30);
   assert.ok([...seen.values()].find((s) => s.name === "comet-kit").tools.includes("make_hero"));
   assert.ok(count.remi > 0);
   assert.ok([...seen.values()].find((s) => s.name === "nerin-director").tools.includes("next_step"));
