@@ -7,7 +7,6 @@
 // ghost-code has no settings file: it gets director/STUDIOS.md, the commands of the four studios.
 // The studios come from GitHub with your own sign-in (gh or git) into ~/.nerin-director/studios (--into FOLDER),
 // or from folders you have already: --from FOLDER (holds them), or --from skills=A --from comet=B --from remi=C.
-// --light takes Remi Studio Light, the small Remi Studio. It is also taken when it is there and the full one is not.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -22,7 +21,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const say = (text = "") => console.log(text);
 
 function read(argv) {
-  const got = { apps: [], from: {}, base: null, game: null, into: path.join(os.homedir(), ".nerin-director", "studios"), write: false, off: false, update: false, light: false };
+  const got = { apps: [], from: {}, base: null, game: null, into: path.join(os.homedir(), ".nerin-director", "studios"), write: false, off: false, update: false };
   const words = [...argv];
   const value = (flag) => {
     const v = words.shift();
@@ -32,7 +31,6 @@ function read(argv) {
   while (words.length) {
     const word = words.shift();
     if (word === "--write") got.write = true;
-    else if (word === "--light") got.light = true;
     else if (word === "--game") got.game = value(word);
     else if (word === "--into") got.into = path.resolve(value(word));
     else if (word === "--from") {
@@ -44,40 +42,32 @@ function read(argv) {
     else if (Object.hasOwn(APPS, word)) got.apps.push(word);
     else throw new Stop(`I do not know "${word}". The apps are: ${Object.keys(APPS).join(", ")}`);
   }
-  if (got.update && (got.apps.length || got.off || got.light || got.game || got.base || Object.keys(got.from).length)) throw new Stop("update goes by itself: node connect.mjs update (with --into FOLDER if you fetched there)");
+  if (got.update && (got.apps.length || got.off || got.game || got.base || Object.keys(got.from).length)) throw new Stop("update goes by itself: node connect.mjs update (with --into FOLDER if you fetched there)");
   if (!got.update && !got.apps.length) throw new Stop(`say which app: ${Object.keys(APPS).join(", ")}. For example: node connect.mjs claude-code --game /full/path/my-game`);
   return got;
 }
 
-// Remi Studio Light is known by its own tools beside the Godot ones.
-const isLight = (dir) => fs.existsSync(path.join(dir, "light", "tools.mjs"));
-
-// Where each studio is, or will be. `fetch` are those that have to come from GitHub, `names` their repositories.
-// Remi comes in two sizes: the full one is taken where both are there, --light takes the small one.
-function places({ from, base, into, game, light }) {
+// Where each studio is, or will be. `fetch` are those that have to come from GitHub.
+function places({ from, base, into, game }) {
   const known = game ? writtenRoots(path.resolve(game)) : {};
-  const roots = {}, names = {}, fetch = [], lost = [];
+  const roots = {}, fetch = [], lost = [];
   for (const [id, s] of Object.entries(STUDIOS)) {
     const has = (dir) => fs.existsSync(path.join(dir, s.server));
-    const repos = !s.light ? [s.repo] : light ? [s.light] : [s.repo, s.light];
-    const near = base && repos.map((repo) => path.join(base, repo)).find(has);
-    names[id] = repos[0];
+    const near = base && path.join(base, s.repo);
+    const old = s.was && path.join(into, s.was); // the copy that connect itself fetched from the old place
     if (from[id]) roots[id] = from[id];
-    else if (near) roots[id] = near;
+    else if (near && has(near)) roots[id] = near;
     else if (id === "director") roots[id] = HERE;
-    else if (base) roots[id] = path.join(base, repos[0]);
+    else if (base) roots[id] = near;
+    else if (!has(path.join(into, s.repo)) && typeof known[id] === "string" && known[id] !== old && has(known[id])) roots[id] = known[id];
     else {
-      const first = path.join(into, repos[0]);
-      const written = typeof known[id] === "string" && has(known[id]) && !(light && s.light && !isLight(known[id])) ? known[id] : null;
-      // Light may also be the one its own installer put in the home folder.
-      const others = [...repos.slice(1).map((repo) => path.join(into, repo)), ...(s.light ? [path.join(os.homedir(), ".remi-studio", "studio")] : [])];
-      roots[id] = has(first) ? first : written ?? others.find((dir) => has(dir) && (!s.light || isLight(dir))) ?? first;
+      roots[id] = path.join(into, s.repo);
       if (!has(roots[id])) fetch.push(id);
       continue;
     }
     if (!has(roots[id])) lost.push(`${s.title} is not in ${roots[id]} (I looked for ${s.server}).`);
   }
-  return { roots, names, fetch, lost };
+  return { roots, fetch, lost };
 }
 
 function connect(want) {
@@ -88,15 +78,15 @@ function connect(want) {
 
   let entries = () => null, found = {}, studios = null;
   if (!want.off) {
-    const { roots, names, fetch, lost } = places(want);
+    const { roots, fetch, lost } = places(want);
     if (lost.length) throw new Stop(`${lost.join(" ")} Nothing was changed`);
     inside(game, "comet"); // Comet Kit writes there: it must not be a link out of the game
     if (fetch.length) {
       say(`${want.write ? "Getting" : "With --write I get"} these from GitHub with your own sign-in (gh or git):`);
-      for (const id of fetch) say(`  ${OWNER}/${names[id]}  into  ${roots[id]}`);
+      for (const id of fetch) say(`  ${OWNER}/${STUDIOS[id].repo}  into  ${roots[id]}`);
     }
     if (want.write) {
-      const failed = fetch.filter((id) => !fetchStudio({ ...STUDIOS[id], repo: names[id] }, roots[id]));
+      const failed = fetch.filter((id) => !fetchStudio(STUDIOS[id], roots[id]));
       if (failed.length) {
         for (const id of failed) say(`I could not get ${STUDIOS[id].title}.${fs.existsSync(roots[id]) ? ` ${roots[id]} is there but is not the studio: move it away.` : ""}`);
         throw new Stop("sign in to GitHub on this computer (gh auth login) with an account that may see these repositories, then run this again. No app settings were changed");

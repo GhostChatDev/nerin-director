@@ -39,7 +39,7 @@ test("connect ghost-code shows first, writes director/STUDIOS.md with --write, a
   for (const command of [
     `node ${root("comet-kit", "studio.mjs")} list_heroes '{}' --out ${q(path.join(game, "comet"))} --project ${godot}`,
     `node ${root("ghost-game-skills", "studio.mjs")} recommend_skills '{"task":"my boss fight feels weak"}' --game ${godot}`,
-    `node ${root("remi-2d-and-3d-studio", "tools/godot/cli.mjs")} help studio new`,
+    `node ${root("remi-studio-light", "tools/godot/cli.mjs")} help studio new`,
     `node ${root("nerin-director", "studio.mjs")} next_step --game ${q(game)}`,
   ]) assert.ok(text.includes(`\n  ${command}\n`), command);
 
