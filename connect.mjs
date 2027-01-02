@@ -61,7 +61,10 @@ function places({ from, base, into, game }) {
     else if (base) roots[id] = near;
     else if (!has(path.join(into, s.repo)) && typeof known[id] === "string" && known[id] !== old && has(known[id])) roots[id] = known[id];
     else {
+      // One that its own installer put in the home folder is used, not fetched a second time.
+      const own = s.own && path.join(os.homedir(), s.own);
       roots[id] = path.join(into, s.repo);
+      if (!has(roots[id]) && own && has(own) && fs.existsSync(path.join(own, s.mark))) roots[id] = own;
       if (!has(roots[id])) fetch.push(id);
       continue;
     }

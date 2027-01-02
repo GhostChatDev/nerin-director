@@ -393,6 +393,7 @@ async function overMcp(t, dimension, game) {
   is("first-room");
   const gem = { name: "gem", size: [8, 8, 8], palette: { blue: "#3f6fa8" }, parts: [{ name: "gem", shape: "sphere", at: [1, 1, 1], size: [6, 6, 6], colour: "blue" }] };
   await call("comet", "make_sheet", { recipe: gem, into: "art", as: "gem" });
+  if (dimension === "3d") await call("comet", "make_3d", { recipe: gem, into: "art", as: "gem_solid" }); // in 3D the steps name this one for things
   await call("comet", "make_sound", { recipe: { kind: "sword", weight: "heavy", material: "rusty", seed: 7 }, into: "sound", as: "sword" });
   await remi("asset", "info", { path: `art/hero.${dimension === "3d" ? "glb" : "png"}` });
   await remi("game", "start");
