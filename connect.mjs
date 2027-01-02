@@ -54,11 +54,12 @@ function places({ from, base, into, game }) {
   for (const [id, s] of Object.entries(STUDIOS)) {
     const has = (dir) => fs.existsSync(path.join(dir, s.server));
     const near = base && path.join(base, s.repo);
+    const old = s.was && path.join(into, s.was); // the copy that connect itself fetched from the old place
     if (from[id]) roots[id] = from[id];
     else if (near && has(near)) roots[id] = near;
     else if (id === "director") roots[id] = HERE;
     else if (base) roots[id] = near;
-    else if (!has(path.join(into, s.repo)) && typeof known[id] === "string" && has(known[id])) roots[id] = known[id];
+    else if (!has(path.join(into, s.repo)) && typeof known[id] === "string" && known[id] !== old && has(known[id])) roots[id] = known[id];
     else {
       roots[id] = path.join(into, s.repo);
       if (!has(roots[id])) fetch.push(id);

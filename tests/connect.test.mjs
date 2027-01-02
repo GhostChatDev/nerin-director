@@ -183,7 +183,7 @@ const at = (...places) => places.find((p) => p && fs.existsSync(p));
 const REAL = {
   skills: at(process.env.NERIN_SKILLS, path.join(HERE, "../ghost-game-skills")),
   comet: at(process.env.NERIN_COMET, path.join(HERE, "../comet-kit")),
-  remi: at(process.env.NERIN_REMI, path.join(HERE, "../remi-2d-and-3d-studio")),
+  remi: at(process.env.NERIN_REMI, path.join(HERE, "../remi-studio-light")),
 };
 
 // A small MCP client: start exactly what the entry says, shake hands, ask for the tools.

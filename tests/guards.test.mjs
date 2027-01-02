@@ -71,7 +71,7 @@ test("a settings link that leads nowhere is refused, and a file keeps its mode",
 
 test("a comet folder that is a link out of the game stops connect", { skip: process.platform === "win32" }, (t) => {
   const game = tmpGame(t), outside = tmpGame(t), from = tmpGame(t);
-  for (const f of ["ghost-game-skills/mcp/server.mjs", "comet-kit/mcp/server.mjs", "remi-2d-and-3d-studio/tools/godot/server.mjs"]) put({ game: from }, f, "x");
+  for (const f of ["ghost-game-skills/mcp/server.mjs", "comet-kit/mcp/server.mjs", "remi-studio-light/tools/godot/server.mjs"]) put({ game: from }, f, "x");
   fs.symlinkSync(outside, path.join(game, "comet"));
   const got = spawnSync(process.execPath, [CONNECT, "cursor", "--game", game, "--from", from, "--write"], { encoding: "utf8" });
   assert.equal(got.status, 1);

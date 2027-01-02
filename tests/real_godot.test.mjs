@@ -11,7 +11,7 @@ const at = (env, ...places) => [process.env[env], ...places].find((p) => p && fs
 const roots = {
   skills: at("NERIN_SKILLS", path.resolve("../ghost-game-skills")),
   comet: path.resolve("../comet-kit"),
-  remi: at("NERIN_REMI", path.resolve("../remi-2d-and-3d-studio")),
+  remi: at("NERIN_REMI", path.resolve("../remi-studio-light")),
   director: path.resolve("."),
 };
 const GODOT = process.env.NERIN_GODOT;

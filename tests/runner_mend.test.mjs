@@ -35,7 +35,7 @@ test("a 2D runner is filmed where things are in the way: the starter's bot plays
   }
 });
 
-const remi = [process.env.NERIN_REMI, path.join(ROOT, "..", "remi-2d-and-3d-studio")].find((p) => p && fs.existsSync(p));
+const remi = [process.env.NERIN_REMI, path.join(ROOT, "..", "remi-studio-light")].find((p) => p && fs.existsSync(p));
 const real = !remi ? "Remi Studio is not on this computer" : !process.env.NERIN_GODOT && "NERIN_GODOT is not set";
 
 test("on the real starter the printed commands reach a box, and the fastest speed stage", { skip: real }, (t) => {
