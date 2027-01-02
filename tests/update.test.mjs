@@ -56,14 +56,14 @@ test("an edited studio is left alone and said, the others are still brought up t
   const w = world(t);
   for (const repo of Object.keys(w.up)) newer(w, repo);
   put(path.join(w.at["comet-kit"], STUDIOS.comet.server), "// my own change\n");
-  put(path.join(w.at["remi-2d-and-3d-studio"], "my-notes.txt"), "mine\n");
-  const was = [head(w.at["comet-kit"]), head(w.at["remi-2d-and-3d-studio"])];
+  put(path.join(w.at["remi-studio-light"], "my-notes.txt"), "mine\n");
+  const was = [head(w.at["comet-kit"]), head(w.at["remi-studio-light"])];
   const got = update(w);
   assert.equal(got.status, 0, got.stdout + got.stderr);
   for (const title of ["Comet Kit", "Remi Studio"]) assert.match(lineOf(got.stdout, title), /left alone.*changes/);
-  assert.deepEqual([head(w.at["comet-kit"]), head(w.at["remi-2d-and-3d-studio"])], was);
+  assert.deepEqual([head(w.at["comet-kit"]), head(w.at["remi-studio-light"])], was);
   assert.equal(read(path.join(w.at["comet-kit"], STUDIOS.comet.server)), "// my own change\n");
-  assert.equal(read(path.join(w.at["remi-2d-and-3d-studio"], "my-notes.txt")), "mine\n");
+  assert.equal(read(path.join(w.at["remi-studio-light"], "my-notes.txt")), "mine\n");
   assert.ok(fs.existsSync(path.join(w.at["ghost-game-skills"], "news.txt")));
 });
 
@@ -72,19 +72,19 @@ test("another branch, a loose commit or commits of your own: left alone", (t) =>
   for (const repo of Object.keys(w.up)) newer(w, repo);
   git(w.at["ghost-game-skills"], "checkout", "-qb", "mine");
   git(w.at["comet-kit"], "checkout", "-q", "--detach");
-  const own = commit(w.at["remi-2d-and-3d-studio"], "own.txt", "mine\n");
+  const own = commit(w.at["remi-studio-light"], "own.txt", "mine\n");
   const got = update(w);
   assert.equal(got.status, 0, got.stdout + got.stderr);
   assert.match(lineOf(got.stdout, "Ghost Game Skills"), /left alone.*branch mine/);
   assert.match(lineOf(got.stdout, "Comet Kit"), /left alone.*no branch/);
   assert.match(lineOf(got.stdout, "Remi Studio"), /left alone.*commits of its own/);
-  assert.equal(head(w.at["remi-2d-and-3d-studio"]), own);
+  assert.equal(head(w.at["remi-studio-light"]), own);
   assert.ok(!fs.existsSync(path.join(w.at["ghost-game-skills"], "news.txt")));
 });
 
 test("one that cannot be reached or is missing does not stop the others", (t) => {
   const w = world(t);
-  const now = newer(w, "remi-2d-and-3d-studio");
+  const now = newer(w, "remi-studio-light");
   const was = head(w.at["comet-kit"]);
   git(w.at["comet-kit"], "remote", "set-url", "origin", pathToFileURL(path.join(w.top, "gone")).href);
   fs.rmSync(w.at["ghost-game-skills"], { recursive: true });
@@ -94,7 +94,7 @@ test("one that cannot be reached or is missing does not stop the others", (t) =>
   assert.equal(head(w.at["comet-kit"]), was);
   assert.match(lineOf(got.stdout, "Ghost Game Skills"), /not fetched/);
   assert.ok(!fs.existsSync(w.at["ghost-game-skills"]), "update does not fetch a missing one");
-  assert.equal(head(w.at["remi-2d-and-3d-studio"]), now);
+  assert.equal(head(w.at["remi-studio-light"]), now);
 });
 
 test("a folder that is no repository of its own, or a link to yours, is not touched", (t) => {
@@ -104,8 +104,8 @@ test("a folder that is no repository of its own, or a link to yours, is not touc
   execFileSync("git", ["clone", "-q", "--depth", "1", pathToFileURL(w.up["comet-kit"]).href, path.join(w.top, "around")]);
   w.into = path.join(w.top, "around", "studios");
   put(path.join(w.into, "comet-kit", "file.txt"), "plain folder\n");
-  const mine = path.join(w.top, "studios", "remi-2d-and-3d-studio");
-  fs.symlinkSync(mine, path.join(w.into, "remi-2d-and-3d-studio"), "junction");
+  const mine = path.join(w.top, "studios", "remi-studio-light");
+  fs.symlinkSync(mine, path.join(w.into, "remi-studio-light"), "junction");
   const before = [head(path.join(w.top, "around")), head(mine)];
   newer(w, "comet-kit", "again.txt");
   const got = update(w);
@@ -206,4 +206,23 @@ test("a merge that git refuses for another reason is not called a file of yours"
   assert.equal(got.status, 1, got.stdout);
   assert.doesNotMatch(lineOf(got.stdout, "Comet Kit"), /file of yours/);
   assert.match(lineOf(got.stdout, "Comet Kit"), /git could not bring it forward/);
+});
+
+test("a copy of Remi Studio from the old place keeps working: it is never brought forward, and connect gets the new one", (t) => {
+  const w = world(t), { repo, was, server } = STUDIOS.remi;
+  const old = path.join(w.into, was);
+  fs.renameSync(w.at[repo], old); // what somebody has who connected before the tools moved
+  newer(w, repo, server, "// gone from the old place\n");
+  const before = head(old);
+  const got = update(w);
+  assert.equal(got.status, 0, got.stdout + got.stderr);
+  assert.match(lineOf(got.stdout, "Remi Studio"), /old place.*keeps working.*connect again/);
+  assert.equal(head(old), before);
+  assert.equal(read(path.join(old, server)), "// one\n");
+  // The game remembers where that copy is. connect still fetches the new studio instead of staying on it.
+  const game = path.join(w.top, "game");
+  put(path.join(game, ".git", "HEAD"), "ref: refs/heads/main\n");
+  put(path.join(game, "director", "studios.json"), JSON.stringify({ remi: old }));
+  const plan = spawnSync(process.execPath, [path.join(ROOT, "connect.mjs"), "claude-code", "--game", game, "--into", w.into], { encoding: "utf8", timeout: 60000, env: { ...process.env, HOME: w.top, USERPROFILE: w.top } });
+  assert.match(plan.stdout, new RegExp(`GhostChatDev/${repo}`), plan.stdout + plan.stderr);
 });

@@ -10,7 +10,7 @@ import { everyRow, stepList } from "../lib/steps.mjs";
 import { IDEA, PLAN, ROOT, tmpGame } from "./helpers.mjs";
 
 const at = (env, name) => [process.env[env], path.join(ROOT, "..", name)].find((p) => p && fs.existsSync(p));
-const roots = { skills: at("NERIN_SKILLS", "ghost-game-skills"), comet: at("NERIN_COMET", "comet-kit"), remi: at("NERIN_REMI", "remi-2d-and-3d-studio"), director: ROOT };
+const roots = { skills: at("NERIN_SKILLS", "ghost-game-skills"), comet: at("NERIN_COMET", "comet-kit"), remi: at("NERIN_REMI", "remi-studio-light"), director: ROOT };
 
 // Every command of every step, mend and fix, in 2D and 3D, each one once.
 function printed(game, studio) {

@@ -11,7 +11,7 @@ const at = (env, ...places) => [process.env[env], ...places].find((p) => p && fs
 const OTHERS = {
   "Ghost Game Skills": [at("NERIN_SKILLS", path.resolve("../ghost-game-skills")), "mcp/server.mjs", (dir) => ["--game", dir]],
   "Comet Kit": [at("NERIN_COMET", path.resolve("../comet-kit")), "mcp/server.mjs", (dir) => ["--out", dir]],
-  "Remi Studio": [at("NERIN_REMI", path.resolve("../remi-2d-and-3d-studio")), "tools/godot/server.mjs", () => []],
+  "Remi Studio": [at("NERIN_REMI", path.resolve("../remi-studio-light")), "tools/godot/server.mjs", () => []],
 };
 const EXT = { picture: "png", film: "gif", test: "txt" };
 const ORDER = ["grayboxes", "hero", "first-room", "look", "rooms-2-3", "rooms-4", "boss", "sound", "robot-test", "phone", "players", "publish"];

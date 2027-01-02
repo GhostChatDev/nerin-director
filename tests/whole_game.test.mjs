@@ -22,7 +22,7 @@ import { crc32 } from "../lib/zip.mjs";
 import { ROOT } from "./helpers.mjs";
 
 const at = (env, name) => [process.env[env], path.join(ROOT, "..", name)].find((p) => p && fs.existsSync(p));
-const roots = { skills: at("NERIN_SKILLS", "ghost-game-skills"), comet: at("NERIN_COMET", "comet-kit"), remi: at("NERIN_REMI", "remi-2d-and-3d-studio") };
+const roots = { skills: at("NERIN_SKILLS", "ghost-game-skills"), comet: at("NERIN_COMET", "comet-kit"), remi: at("NERIN_REMI", "remi-studio-light") };
 const godot = [process.env.NERIN_GODOT, process.env.GODOT, "godot"].find((g) => g && spawnSync(g, ["--version"]).status === 0);
 const templates = () => {
   const data = process.env.XDG_DATA_HOME || path.join(os.homedir(), process.platform === "darwin" ? "Library/Application Support/Godot" : ".local/share");
